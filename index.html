@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orbe">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Orbe</title>
+<style>
+:root{
+  --fg:#fff;--fg2:rgba(255,255,255,.62);--fg3:rgba(255,255,255,.4);
+  --glass:rgba(30,30,34,.62);--glass-b:rgba(255,255,255,.08);
+  --accent:#ff9f0a;--red:#ff453a;--green:#30d158;--blue:#0a84ff;--sky:#64d2ff;
+  --r:22px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--fg);font-family:var(--font);overflow:hidden;
+  -webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+[data-act]{cursor:pointer}
+input,select{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
+svg{display:block}
+.muted{color:var(--fg3)}
+.accent{color:var(--accent)}
+.pad{padding:18px 0}
+
+#app{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;
+  --c1:#2c2a7a;--c2:#0b4f6c;--c3:#5a1f4a}
+#app[data-tod=morning]{--c1:#7a3d1f;--c2:#1f4f7a;--c3:#7a2a4a}
+#app[data-tod=day]{--c1:#1f4f8a;--c2:#0e6b6b;--c3:#3b2f7a}
+#app[data-tod=evening]{--c1:#8a3a1a;--c2:#4b1f6b;--c3:#7a1f3a}
+#app[data-tod=night]{--c1:#1a1f5a;--c2:#0b3550;--c3:#2f1a50}
+
+/* ---------- fondo ambiental ---------- */
+.bg{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;will-change:transform}
+.bg .b1{width:120vmax;height:120vmax;top:-70vmax;left:-55vmax;opacity:.5;
+  background:radial-gradient(circle,var(--c1) 0%,rgba(0,0,0,0) 62%);animation:drift1 46s ease-in-out infinite alternate}
+.bg .b2{width:120vmax;height:120vmax;bottom:-75vmax;right:-55vmax;opacity:.45;
+  background:radial-gradient(circle,var(--c2) 0%,rgba(0,0,0,0) 62%);animation:drift2 54s ease-in-out infinite alternate}
+.bg .b3{width:80vmax;height:80vmax;top:25%;left:20%;opacity:.25;
+  background:radial-gradient(circle,var(--c3) 0%,rgba(0,0,0,0) 62%);animation:drift3 62s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate3d(18vmax,14vmax,0)}}
+@keyframes drift2{to{transform:translate3d(-16vmax,-12vmax,0)}}
+@keyframes drift3{to{transform:translate3d(-20vmax,10vmax,0)}}
+.paused .bg i,.paused .flow i{animation-play-state:paused}
+
+/* ---------- barra superior / inferior ---------- */
+.top{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px);pointer-events:none}
+.top>*{pointer-events:auto}
+.acts{flex:1;display:flex;justify-content:center;overflow:hidden;padding:0 6px}
+.chip{display:flex;align-items:center;height:32px;padding:0 12px 0 9px;border-radius:16px;background:rgba(40,40,44,.82);
+  border:1px solid var(--glass-b);font-size:14px;font-weight:600;margin:0 3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip svg{width:17px;height:17px;margin-right:6px}
+.chip.timer{color:var(--accent)}
+.chip.snd{color:var(--sky)}
+.icon-btn{width:36px;height:36px;border-radius:18px;background:rgba(40,40,44,.6);border:1px solid var(--glass-b);
+  display:flex;align-items:center;justify-content:center;color:var(--fg2);flex:none}
+.icon-btn svg{width:19px;height:19px}
+.icon-btn.danger{color:var(--red)}
+.bottom{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;justify-content:space-between;
+  padding:0 calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 12px);pointer-events:none}
+.bottom>*{pointer-events:auto}
+.dots{display:flex;align-items:center;height:46px}
+.dots b{display:block;width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.3);margin:0 4px;transition:width .3s,background .3s;cursor:pointer}
+.dots b.on{background:#fff;width:18px}
+#miniOrb{transition:opacity .3s,transform .3s}
+.on-home #miniOrb{opacity:0;transform:scale(.5);pointer-events:none}
+
+/* ---------- caras ---------- */
+.faces{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;overflow-x:scroll;overflow-y:hidden;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.faces::-webkit-scrollbar{display:none}
+.face{position:relative;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+
+.clock{font-weight:200;font-size:96px;line-height:1;letter-spacing:-3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock .ap{font-size:20px;font-weight:500;letter-spacing:0;margin-left:6px;color:var(--fg2)}
+.date{margin-top:8px;font-size:19px;font-weight:500;color:var(--fg2)}
+
+.face-home{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px 64px}
+.home-info{display:flex;flex-direction:column;align-items:center;text-align:center}
+.wx-mini{margin-top:10px;display:flex;align-items:center;font-size:17px;padding:6px 12px;border-radius:18px;min-height:36px}
+.wx-mini svg{width:24px;height:24px;margin-right:7px}
+.wx-mini .lo{color:var(--fg3);margin-left:9px;font-size:15px}
+.home-orb{margin-top:30px;display:flex;flex-direction:column;align-items:center}
+.orb-wrap{position:relative}
+.caption{margin-top:16px;font-size:15px;color:var(--fg3);text-align:center;min-height:20px;max-width:300px}
+
+.face-mod{padding:56px 14px 58px}
+.grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.35fr 1fr 1fr 1fr;grid-gap:12px;gap:12px;height:100%;max-width:900px;margin:0 auto}
+.span2{grid-column:span 2}
+.tile{border-radius:var(--r);background:var(--glass);border:1px solid var(--glass-b);padding:13px 14px;display:flex;flex-direction:column;
+  justify-content:space-between;overflow:hidden;position:relative;min-height:0}
+.t-h{font-size:13px;font-weight:600;color:var(--fg2);display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.t-h svg{width:15px;height:15px;margin-right:6px;flex:none}
+.t-big{font-size:34px;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-big.sm{font-size:26px}
+.t-big.dim{color:var(--fg3)}
+.t-sub{font-size:13px;color:var(--fg2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-row{display:flex;align-items:center}
+.t-row svg{width:40px;height:40px;margin-right:10px;flex:none}
+.t-hours{display:flex;justify-content:space-between;margin-top:4px}
+.t-hours>div{text-align:center;font-size:12px;color:var(--fg2)}
+.t-hours svg{width:20px;height:20px;margin:3px auto}
+.t-hours b{display:block;color:#fff;font-weight:500;font-size:14px}
+.t-items{display:flex;flex-wrap:wrap;margin:4px -3px 0;overflow:hidden;max-height:58px}
+.t-items span{font-size:13px;background:rgba(255,255,255,.09);border-radius:10px;padding:4px 9px;margin:3px;white-space:nowrap}
+.t-sun{display:flex;align-items:center;font-size:15px;margin-top:2px}
+.t-sun svg{width:18px;height:18px;margin-right:5px;color:#ffd60a}
+
+.face-flow .flow{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden}
+.flow i{position:absolute;border-radius:50%;width:95vmax;height:95vmax;opacity:.7;will-change:transform;animation-play-state:paused}
+.flow .f1{background:radial-gradient(circle,#ff2d78 0%,rgba(255,45,120,0) 60%);top:-40vmax;left:-35vmax;animation:fl1 24s ease-in-out infinite alternate}
+.flow .f2{background:radial-gradient(circle,#5b4bff 0%,rgba(91,75,255,0) 60%);bottom:-45vmax;right:-35vmax;animation:fl2 30s ease-in-out infinite alternate}
+.flow .f3{background:radial-gradient(circle,#00c2c7 0%,rgba(0,194,199,0) 60%);top:10%;right:-50vmax;animation:fl3 36s ease-in-out infinite alternate}
+.flow .f4{background:radial-gradient(circle,#ff9f0a 0%,rgba(255,159,10,0) 60%);bottom:-50vmax;left:-30vmax;width:70vmax;height:70vmax;opacity:.5;animation:fl4 28s ease-in-out infinite alternate}
+@keyframes fl1{to{transform:translate3d(30vmax,25vmax,0) scale(1.2)}}
+@keyframes fl2{to{transform:translate3d(-30vmax,-20vmax,0) scale(.85)}}
+@keyframes fl3{to{transform:translate3d(-45vmax,20vmax,0)}}
+@keyframes fl4{to{transform:translate3d(35vmax,-30vmax,0) scale(1.3)}}
+#app[data-face="2"]:not(.paused) .flow i{animation-play-state:running}
+.flow-info{position:absolute;left:0;right:0;bottom:0;padding:0 28px 72px;text-shadow:0 2px 20px rgba(0,0,0,.35)}
+.flow-info .clock{font-size:88px}
+.flow-info .date{color:rgba(255,255,255,.85)}
+
+/* ---------- orbe (inspirado en la parte superior de una bocina) ---------- */
+.orb{--s:200px;position:relative;display:block;width:var(--s);height:var(--s);border-radius:50%;flex:none;padding:0;
+  background-color:#1c1c1f;
+  background-image:radial-gradient(circle,rgba(255,255,255,.08) .9px,rgba(255,255,255,0) 1.4px);
+  background-size:4px 4px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.05),0 24px 60px rgba(0,0,0,.7),inset 0 -14px 30px rgba(0,0,0,.55),inset 0 8px 20px rgba(255,255,255,.04)}
+.orb-top{position:absolute;top:13%;left:13%;right:13%;bottom:13%;border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,#151517 0%,#060607 75%);
+  box-shadow:0 0 0 2px #0c0c0e,0 0 0 3px rgba(255,255,255,.05),inset 0 1px 1px rgba(255,255,255,.12),inset 0 -2px 6px rgba(0,0,0,.9)}
+.orb-white{position:absolute;top:8%;left:8%;right:8%;bottom:8%;border-radius:50%;opacity:0;transition:opacity .8s;
+  background:radial-gradient(circle,rgba(255,255,255,.9) 0%,rgba(215,225,255,.35) 34%,rgba(255,255,255,0) 68%)}
+.orb-glow{position:absolute;top:5%;left:5%;right:5%;bottom:5%;opacity:0;transform:scale(.55);
+  transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.sp{position:absolute;top:0;left:0;right:0;bottom:0;animation:spin 7s linear infinite;animation-play-state:paused;mix-blend-mode:screen}
+.sp i{position:absolute;display:block;width:72%;height:72%;border-radius:50%;top:-4%;left:14%}
+.sp1{animation-duration:6.5s}.sp1 i{background:radial-gradient(circle,rgba(255,55,140,.95) 0%,rgba(255,55,140,0) 66%)}
+.sp2{animation-duration:8.5s;animation-direction:reverse}.sp2 i{background:radial-gradient(circle,rgba(115,90,255,.95) 0%,rgba(115,90,255,0) 66%);top:auto;bottom:-4%}
+.sp3{animation-duration:5.5s}.sp3 i{background:radial-gradient(circle,rgba(30,170,255,.9) 0%,rgba(30,170,255,0) 66%);left:-6%;top:14%}
+.sp4{animation-duration:9.5s;animation-direction:reverse}.sp4 i{background:radial-gradient(circle,rgba(40,235,200,.8) 0%,rgba(40,235,200,0) 66%);left:auto;right:-6%;top:14%}
+.sp5{animation-duration:11s}.sp5 i{background:radial-gradient(circle,rgba(255,170,60,.75) 0%,rgba(255,170,60,0) 66%);top:30%;left:30%;width:46%;height:46%}
+.orb-core{position:absolute;top:28%;left:28%;right:28%;bottom:28%;border-radius:50%;opacity:0;transition:opacity .6s;
+  background:radial-gradient(circle,rgba(255,255,255,.7) 0%,rgba(255,255,255,0) 70%)}
+.orb-gloss{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;pointer-events:none;
+  background:linear-gradient(165deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,0) 38%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{transform:scale(.72)}50%{transform:scale(1)}}
+@keyframes talk{from{transform:scale(.86)}to{transform:scale(1.05)}}
+@keyframes think{0%,100%{opacity:.6}50%{opacity:1}}
+
+.face-home .orb-white{opacity:.13;animation:breathe 6s ease-in-out infinite}
+.playing .face-home .orb-white{opacity:.95;animation-duration:3.2s}
+.orb-vol{position:absolute;left:50%;width:56px;height:40px;margin-left:-28px;font-size:30px;font-weight:300;line-height:40px;text-align:center;
+  color:rgba(255,255,255,.9);opacity:0;transition:opacity .4s;pointer-events:none;z-index:2}
+.orb-vol.plus{top:18%}.orb-vol.minus{bottom:18%}
+.playing .orb-vol{opacity:1;pointer-events:auto}
+
+.orb.mini{--s:46px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 6px 16px rgba(0,0,0,.6)}
+.orb.mini .orb-top{top:11%;left:11%;right:11%;bottom:11%}
+.orb.mini .orb-glow{opacity:.95;transform:scale(1)}
+
+.glow-on .orb-glow{opacity:1;transform:scale(1)}
+.glow-on .sp,.assistant.open .sp{animation-play-state:running}
+
+/* ---------- asistente ---------- */
+.assistant{position:absolute;top:0;left:0;right:0;bottom:0;z-index:20;background:rgba(0,0,0,.84);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.assistant.open{opacity:1;visibility:visible;transition:opacity .35s}
+.a-main{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px 90px}
+.assistant .orb{--s:210px;transform:scale(.85);transition:transform .5s cubic-bezier(.2,.9,.2,1)}
+.assistant.open .orb{transform:scale(1)}
+.assistant .orb-glow{opacity:.3;transform:scale(.6)}
+.assistant.st-listening .orb-glow{opacity:1;transform:scale(1)}
+.assistant.st-listening .orb-core{opacity:.6}
+.assistant.st-thinking .orb-glow{opacity:.85;transform:scale(.72)}
+.assistant.st-thinking .orb-core{opacity:.4;animation:think 1s ease-in-out infinite}
+.assistant.st-speaking .orb-glow{opacity:1;animation:talk .42s ease-in-out infinite alternate}
+.a-text{display:flex;flex-direction:column;align-items:center;width:100%;max-width:440px}
+.heard{margin-top:22px;font-size:24px;font-weight:600;text-align:center;line-height:1.25;min-height:30px}
+.heard.dim{color:var(--fg3);font-weight:500;font-size:20px}
+.reply{margin-top:16px;width:100%;border-radius:24px;background:rgba(44,44,48,.78);border:1px solid var(--glass-b);padding:15px 18px;
+  opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;display:none}
+.reply.show{opacity:1;transform:none;display:block}
+.reply{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.r-title{font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center}
+.r-title svg{width:15px;height:15px;margin-right:6px}
+.r-big{font-size:42px;font-weight:300;margin-top:4px;display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.r-big svg{width:44px;height:44px;margin-right:10px}
+.r-sub{font-size:14px;color:var(--fg2);margin-top:2px}
+.r-text{font-size:17px;line-height:1.38;margin-top:6px}
+.reply ul{list-style:none;margin-top:8px}
+.reply li{padding:7px 0;border-top:1px solid rgba(255,255,255,.07);font-size:16px}
+.reply li.cmd{color:var(--sky)}
+.a-close{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 12px);z-index:2}
+.a-kbd{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);display:flex;align-items:center}
+.a-kbd svg{width:18px;height:18px;margin-right:7px}
+.typebar{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:560px;margin:0 auto;display:none;align-items:center;
+  background:rgba(255,255,255,.1);border:1px solid var(--glass-b);border-radius:24px;padding:4px 4px 4px 16px}
+.typing .typebar{display:flex}
+.typing .a-kbd{display:none}
+.typebar input{flex:1;height:40px;background:none;border:0;outline:0;font-size:17px;min-width:0}
+.typebar input::placeholder{color:var(--fg3)}
+.send{width:38px;height:38px;border-radius:19px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;flex:none}
+.send svg{width:20px;height:20px}
+.typing .a-main{padding-bottom:110px}
+
+/* ---------- hojas ---------- */
+.sheet{position:absolute;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(0,0,0,.5);overflow:hidden;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.sheet.open{opacity:1;visibility:visible;transition:opacity .3s}
+.panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;height:93%;background:rgba(24,24,27,.97);
+  border-radius:22px 22px 0 0;border:1px solid var(--glass-b);border-bottom:0;transform:translateY(100%);
+  transition:transform .4s cubic-bezier(.2,.9,.2,1);display:flex;flex-direction:column}
+.sheet.open .panel{transform:none}
+.panel header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}
+.panel h2{font-size:24px;font-weight:700}
+.done-btn{font-size:16px;font-weight:600;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.12)}
+.sbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 18px calc(env(safe-area-inset-bottom) + 28px)}
+.sec{margin-top:20px}
+.sec h3{font-size:13px;color:var(--fg3);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.group{background:rgba(255,255,255,.06);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:16px;width:100%;text-align:left}
+.row:last-child{border-bottom:0}
+.row.col{flex-direction:column;align-items:stretch}
+.row .sub{font-size:13px;color:var(--fg2);margin-top:2px}
+.row .val{color:var(--fg2)}
+.row-l{display:flex;align-items:center}
+.row-l svg{width:18px;height:18px;margin-right:8px;color:var(--fg2)}
+.row-r{display:flex;align-items:center}
+.row-r>*{margin-left:10px}
+.big-cd{font-size:28px;font-weight:300;font-variant-numeric:tabular-nums}
+.pills{display:flex;flex-wrap:wrap;margin:-4px}
+.pill{padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.11);font-size:15px;font-weight:600;margin:4px;white-space:nowrap}
+.pill.on{background:#fff;color:#000}
+.pill.accent{background:var(--accent);color:#000}
+.pill.danger{color:var(--red)}
+.inline{display:flex;flex-wrap:wrap;align-items:center;margin:6px -4px -4px}
+.inline>*{margin:4px}
+.inline .field{flex:1 1 120px}
+.field{width:100%;height:44px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--glass-b);padding:0 12px;font-size:16px;outline:0;-webkit-appearance:none;appearance:none}
+.field::placeholder{color:var(--fg3)}
+.sel{background:rgba(255,255,255,.08);border:0;border-radius:10px;height:36px;padding:0 10px;font-size:15px;max-width:62%;-webkit-appearance:none;appearance:none;outline:0}
+.sw{position:relative;width:51px;height:31px;flex:none;display:block}
+.sw input{position:absolute;top:0;left:0;opacity:0;width:100%;height:100%;margin:0;z-index:1;cursor:pointer}
+.sw span{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:16px;background:rgba(120,120,128,.36);transition:background .25s;pointer-events:none}
+.sw span:after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.2);transition:transform .25s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span:after{transform:translateX(20px)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:none;outline:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-10px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.foot{font-size:12px;color:var(--fg3);margin-top:24px;text-align:center;line-height:1.5}
+.link{color:var(--blue);font-size:12px}
+
+.wx-hero{display:flex;align-items:center;margin-top:4px}
+.wx-hero>svg{width:62px;height:62px;margin-right:12px;flex:none}
+.wx-hero .tmp{font-size:62px;font-weight:200;line-height:1;margin-right:14px}
+.wx-hero .dsc{font-size:17px;font-weight:600}
+.wx-hero .meta{font-size:14px;color:var(--fg2);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:8px;gap:8px;margin-top:16px}
+.stat{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--fg2);display:flex;align-items:center}
+.stat .k svg{width:14px;height:14px;margin-right:4px}
+.stat .v{font-size:20px;font-weight:500;margin-top:4px}
+.hours{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:12px 4px;background:rgba(255,255,255,.06);border-radius:14px}
+.hours>div{flex:none;width:60px;text-align:center;font-size:13px;color:var(--fg2)}
+.hours svg{width:26px;height:26px;margin:7px auto}
+.hours b{display:block;font-size:16px;font-weight:500;color:#fff}
+.hours .pp{font-size:11px;color:var(--sky);height:14px;display:block}
+.day{display:flex;align-items:center;min-height:46px;padding:6px 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:16px}
+.day:last-child{border-bottom:0}
+.day .dn{width:70px}
+.day svg{width:24px;height:24px}
+.day .pp{width:42px;font-size:12px;color:var(--sky);text-align:center}
+.day .mn{width:34px;text-align:right;color:var(--fg2)}
+.day .mx{width:34px;text-align:right}
+.bar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin:0 10px;position:relative}
+.bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#64d2ff,#ffd60a,#ff9f0a)}
+
+.snd-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-gap:10px;gap:10px}
+.snd{height:96px;border-radius:18px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;justify-content:space-between;
+  padding:14px;font-size:16px;font-weight:600;transition:background .25s,color .25s}
+.snd svg{width:28px;height:28px}
+.snd.on{background:#fff;color:#000}
+
+.li{display:flex;align-items:center;min-height:50px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:16px}
+.li:last-child{border-bottom:0}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);margin-right:12px;flex:none;display:flex;align-items:center;justify-content:center}
+.chk svg{width:16px;height:16px}
+.li.done .chk{background:var(--accent);border-color:var(--accent);color:#000}
+.li.done .txt{color:var(--fg3);text-decoration:line-through}
+
+.ex{display:block;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:16px;color:var(--sky)}
+.ex:last-child{border-bottom:0}
+.tips{padding-left:20px;font-size:15px;line-height:1.45;color:var(--fg2)}
+.tips li{margin-bottom:8px}
+.tips b{color:#fff;font-weight:600}
+
+/* ---------- alarma sonando ---------- */
+.ring{position:absolute;top:0;left:0;right:0;bottom:0;z-index:40;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;overflow:hidden}
+.ring.open{display:flex}
+.ring .pulse{position:absolute;top:50%;left:50%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,159,10,.4) 0%,rgba(255,159,10,0) 65%);animation:rpulse 1.7s ease-out infinite}
+@keyframes rpulse{from{transform:scale(.6);opacity:1}to{transform:scale(1.7);opacity:0}}
+.r-kind{font-size:20px;font-weight:600;color:var(--accent);position:relative}
+.r-main{font-size:84px;font-weight:200;position:relative;margin-top:4px;font-variant-numeric:tabular-nums}
+.r-sub2{font-size:17px;color:var(--fg2);position:relative;margin-top:4px}
+.r-btns{display:flex;margin-top:40px;position:relative}
+.r-btns button{width:108px;height:108px;border-radius:50%;margin:0 16px;font-size:18px;font-weight:600;background:rgba(255,255,255,.14)}
+.r-btns .stop{background:var(--accent);color:#000}
+
+/* ---------- modo noche ---------- */
+.night{position:absolute;top:0;left:0;right:0;bottom:0;z-index:15;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;color:#ff3b30;cursor:pointer}
+.is-night .night{display:flex}
+.night .clock{font-size:108px;opacity:.55}
+.night .clock .ap{color:#ff3b30}
+.night .date{color:#ff3b30;opacity:.4}
+.n-alarm{display:flex;align-items:center;margin-top:14px;font-size:17px;opacity:.4}
+.n-alarm svg{width:18px;height:18px;margin-right:6px}
+
+/* ---------- bienvenida ---------- */
+.welcome{position:absolute;top:0;left:0;right:0;bottom:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;transition:opacity .5s}
+.welcome.hide{opacity:0;pointer-events:none}
+.welcome .orb{--s:170px}
+.welcome h1{font-size:34px;font-weight:700;margin-top:28px;letter-spacing:-.5px}
+.welcome p{color:var(--fg2);margin-top:8px;font-size:17px;max-width:340px;line-height:1.4}
+.welcome .go{margin-top:28px;background:#fff;color:#000;padding:14px 34px;font-size:17px;border-radius:999px;font-weight:600}
+.welcome .note{font-size:14px;color:var(--fg3);margin-top:18px}
+
+.toast{position:absolute;top:calc(env(safe-area-inset-top) + 54px);left:50%;z-index:60;transform:translate(-50%,-10px);opacity:0;
+  background:rgba(50,50,55,.95);border:1px solid var(--glass-b);border-radius:18px;padding:9px 16px;font-size:15px;font-weight:600;
+  transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- horizontal ---------- */
+@media (orientation:landscape){
+  .face-home{flex-direction:row;justify-content:space-evenly;padding:50px 24px 50px}
+  .clock{font-size:84px}
+  .home-orb{margin-top:0}
+  .face-home .orb{--s:168px}
+  .face-mod{padding:54px 14px 52px}
+  .grid{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
+  .flow-info{padding-bottom:56px}
+  .flow-info .clock{font-size:76px}
+  .a-main{flex-direction:row;padding:40px 30px 70px}
+  .assistant .orb{--s:168px}
+  .a-text{align-items:flex-start;margin-left:28px;max-width:380px;width:auto;flex:1 1 auto;min-width:0}
+  .heard{text-align:left;margin-top:0;font-size:21px}
+  .reply{max-height:calc(100vh - 170px);margin-top:10px}
+  .typing .a-main{padding-bottom:70px}
+  .snd-grid{grid-template-columns:repeat(3,1fr)}
+  .r-main{font-size:64px}
+  .r-btns{margin-top:22px}
+  .r-btns button{width:88px;height:88px}
+  .welcome{flex-direction:row}
+  .welcome .orb{--s:150px;margin-right:34px}
+  .welcome .w-txt{text-align:left}
+  .welcome h1{margin-top:0}
+  .night .clock{font-size:140px}
+}
+@media (min-width:740px) and (min-height:740px){
+  .clock{font-size:150px}
+  .date{font-size:24px}
+  .face-home .orb{--s:280px}
+  .flow-info .clock{font-size:130px}
+  .t-big{font-size:46px}
+  .assistant .orb{--s:260px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bg i,.flow i{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="app" class="on-home" data-face="0">
+  <div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
+  <div class="faces" id="faces">
+    <section class="face face-home" aria-label="Inicio">
+      <div class="home-info">
+        <div class="clock" data-clock></div>
+        <div class="date" data-date></div>
+        <div class="wx-mini" id="wxMini" data-act="open" data-sheet="weather"></div>
+      </div>
+      <div class="home-orb">
+        <div class="orb-wrap">
+          <button class="orb" id="homeOrb" aria-label="Hablar con Orbe"></button>
+          <button class="orb-vol plus" data-act="vol" data-d="1" aria-label="Subir volumen">+</button>
+          <button class="orb-vol minus" data-act="vol" data-d="-1" aria-label="Bajar volumen">&minus;</button>
+        </div>
+        <div class="caption" id="caption"></div>
+      </div>
+    </section>
+
+    <section class="face face-mod" aria-label="Panel">
+      <div class="grid">
+        <div class="tile span2" id="tWx" data-act="open" data-sheet="weather"></div>
+        <div class="tile" id="tSun" data-act="open" data-sheet="weather"></div>
+        <div class="tile" id="tTimer" data-act="open" data-sheet="timers"></div>
+        <div class="tile" id="tSnd" data-act="open" data-sheet="sounds"></div>
+        <div class="tile" id="tAlarm" data-act="open" data-sheet="timers"></div>
+        <div class="tile span2" id="tList" data-act="open" data-sheet="list"></div>
+      </div>
+    </section>
+
+    <section class="face face-flow" aria-label="Ambiente">
+      <div class="flow" aria-hidden="true"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i></div>
+      <div class="flow-info">
+        <div class="clock" data-clock></div>
+        <div class="date" data-date></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="top">
+    <button class="icon-btn" id="btnHelp" data-act="open" data-sheet="help" aria-label="Qué puedo hacer"></button>
+    <div class="acts" id="acts"></div>
+    <button class="icon-btn" id="btnSettings" data-act="open" data-sheet="settings" aria-label="Ajustes"></button>
+  </div>
+
+  <div class="bottom">
+    <button class="icon-btn" id="btnType" aria-label="Escribir una petición"></button>
+    <div class="dots" id="dots"><b class="on" data-i="0"></b><b data-i="1"></b><b data-i="2"></b></div>
+    <button class="orb mini" id="miniOrb" aria-label="Hablar con Orbe"></button>
+  </div>
+
+  <div class="night" id="night">
+    <div class="clock" data-clock></div>
+    <div class="date" data-date></div>
+    <div class="n-alarm" id="nAlarm"></div>
+  </div>
+
+  <div class="assistant" id="asst">
+    <button class="icon-btn a-close" data-act="close-asst" aria-label="Cerrar"></button>
+    <div class="a-main" id="aMain">
+      <button class="orb" id="aOrb" aria-label="Hablar"></button>
+      <div class="a-text">
+        <div class="heard dim" id="heard"></div>
+        <div class="reply" id="reply"></div>
+      </div>
+    </div>
+    <button class="pill a-kbd" id="aKbd"></button>
+    <form class="typebar" data-form="ask" autocomplete="off">
+      <input id="typeIn" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Escribe lo que necesitas…">
+      <button class="send" type="submit" id="sendBtn" aria-label="Enviar"></button>
+    </form>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="panel">
+      <header><h2 id="sheetTitle"></h2><button class="done-btn" data-act="close-sheet">Listo</button></header>
+      <div class="sbody" id="sheetBody"></div>
+    </div>
+  </div>
+
+  <div class="ring" id="ring">
+    <div class="pulse"></div>
+    <div class="r-kind" id="rKind"></div>
+    <div class="r-main" id="rMain"></div>
+    <div class="r-sub2" id="rSub"></div>
+    <div class="r-btns">
+      <button id="rAlt" data-act="ring-alt"></button>
+      <button class="stop" data-act="ring-stop">Detener</button>
+    </div>
+  </div>
+
+  <div class="welcome" id="welcome">
+    <div class="orb glow-on"></div>
+    <div class="w-txt">
+      <h1>Orbe</h1>
+      <p>Tu asistente de casa, directo en el navegador.</p>
+      <button class="go" id="welcomeGo">Comenzar</button>
+      <div class="note" id="welcomeNote"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* =========================================================
+   Utilidades
+   ========================================================= */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var app = $('#app');
+var MUTE = /[?&]mute\b/.test(location.search); // solo para pruebas: no habla en voz alta
+
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function joinY(a) { return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+function r0(n) { return Math.round(n); }
+function fmt1(n) { return (Math.round(n * 10) / 10).toLocaleString('es-MX'); }
+function load(k, d) { try { var v = localStorage.getItem('orbe.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem('orbe.' + k, JSON.stringify(v)); } catch (e) { } }
+function blurActive() { var a = document.activeElement; if (a && a.blur && a !== document.body) a.blur(); }
+
+/* =========================================================
+   Estado
+   ========================================================= */
+var DEF = { city: { name: 'Ciudad de México', lat: 19.4326, lon: -99.1332 }, h24: false, voice: '', rate: 1,
+  volume: 0.7, nightAuto: true, nightFrom: '22:00', nightTo: '07:00', sleepMin: 0 };
+var S = Object.assign({}, DEF, load('settings', {}));
+function saveS() { save('settings', S); }
+
+var timers = load('timers', []);   // {id, end, dur, label}
+var alarms = load('alarms', []);   // {id, h, m, at, on, repeat, label, temp}
+var list = load('list', []);       // {id, text, done}
+var wx = load('wx', null);         // {at, key, d}
+var sound = null;                  // {key, nodes, gain, until}
+var ringing = null;
+var face = 0, curSheet = null, asstOpen = false, mode = 'idle';
+
+/* =========================================================
+   Iconos
+   ========================================================= */
+function svg(p, cls) {
+  return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+}
+var CLOUD = 'M7 18h10.2a4.2 4.2 0 0 0 .6-8.36A6 6 0 0 0 6.4 10.6 3.75 3.75 0 0 0 7 18z';
+var CLOUD_UP = 'M7 14.5h10.2a4.2 4.2 0 0 0 .6-8.36A6 6 0 0 0 6.4 7.1 3.75 3.75 0 0 0 7 14.5z';
+var SUN = '<g stroke="#ffd60a"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v1.9M12 19.3v1.9M2.8 12h1.9M19.3 12h1.9M5.5 5.5l1.35 1.35M17.15 17.15l1.35 1.35M5.5 18.5l1.35-1.35M17.15 6.85l1.35-1.35"/></g>';
+var MOON = '<path stroke="#e8e6ff" d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1z"/>';
+var IC = {
+  help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5"/><circle cx="12" cy="17" r=".5" fill="currentColor"/>'),
+  sliders: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  keyboard: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M9.5 10h.01M12.5 10h.01M15.5 10h.01M17.5 10h.01M8 14h8"/>'),
+  timer: svg('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.3 2.3M9.5 3h5"/>'),
+  alarm: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 2M4.2 5.2l3-2.4M19.8 5.2l-3-2.4"/>'),
+  wave: svg('<path d="M3 12h1M6.5 8.5v7M10 5v14M13.5 9v6M17 7v10M20.5 11v2"/>'),
+  list: svg('<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.6" cy="7" r=".9" fill="currentColor"/><circle cx="4.6" cy="12" r=".9" fill="currentColor"/><circle cx="4.6" cy="17" r=".9" fill="currentColor"/>'),
+  sunrise: svg('<path d="M3.5 18h17M7 14.5a5 5 0 0 1 10 0M12 3.5v5M9.6 6L12 3.5 14.4 6"/>'),
+  sunset: svg('<path d="M3.5 18h17M7 14.5a5 5 0 0 1 10 0M12 3.5v5M9.6 6.1L12 8.5l2.4-2.4"/>'),
+  close: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+  send: svg('<path d="M12 19V5.5M6.5 11L12 5.5 17.5 11"/>'),
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  trash: svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/>'),
+  drop: svg('<path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z"/>'),
+  wind: svg('<path d="M3 9h11a3 3 0 1 0-3-3M3 15h14a3 3 0 1 1-3 3M3 12h7"/>'),
+  thermo: svg('<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/>'),
+  pin: svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  sun: svg(SUN),
+  rain: svg('<path d="' + CLOUD_UP + '"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/>'),
+  waves: svg('<path d="M2.5 8.5c2.4 0 2.4-2 4.75-2s2.4 2 4.75 2 2.4-2 4.75-2 2.4 2 4.75 2M2.5 13.5c2.4 0 2.4-2 4.75-2s2.4 2 4.75 2 2.4-2 4.75-2 2.4 2 4.75 2M2.5 18.5c2.4 0 2.4-2 4.75-2s2.4 2 4.75 2 2.4-2 4.75-2 2.4 2 4.75 2"/>'),
+  noise: svg('<path d="M3 12h1M6.5 8.5v7M10 5v14M13.5 9v6M17 7v10M20.5 11v2"/>'),
+  moon: svg(MOON)
+};
+
+function wxInfo(code) {
+  var c = +code;
+  if (c === 0) return ['Despejado', 'clear', 'el cielo está despejado'];
+  if (c === 1) return ['Mayormente despejado', 'clear', 'el cielo está mayormente despejado'];
+  if (c === 2) return ['Parcialmente nublado', 'partly', 'está parcialmente nublado'];
+  if (c === 3) return ['Nublado', 'cloud', 'está nublado'];
+  if (c === 45 || c === 48) return ['Niebla', 'fog', 'hay niebla'];
+  if (c >= 51 && c <= 57) return ['Llovizna', 'rain', 'hay llovizna'];
+  if (c === 61 || c === 80) return ['Lluvia ligera', 'rain', 'hay lluvia ligera'];
+  if (c === 63 || c === 81) return ['Lluvia', 'rain', 'está lloviendo'];
+  if (c === 65 || c === 82) return ['Lluvia fuerte', 'rain', 'llueve fuerte'];
+  if (c === 66 || c === 67) return ['Lluvia helada', 'rain', 'hay lluvia helada'];
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['Nieve', 'snow', 'está nevando'];
+  if (c >= 95) return ['Tormenta', 'storm', 'hay tormenta eléctrica'];
+  return ['Sin datos', 'cloud', 'no tengo el estado del cielo'];
+}
+function rainy(code) { var c = +code; return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95; }
+function wxIcon(code, day) {
+  var k = wxInfo(code)[1], p;
+  if (k === 'clear') p = day ? SUN : MOON;
+  else if (k === 'partly') p = (day
+      ? '<g stroke="#ffd60a"><circle cx="8.5" cy="8" r="3.2"/><path d="M8.5 2.6v1.3M2.9 8h1.3M4.6 4.1l.9.9M12.4 4.1l-.9.9"/></g>'
+      : '<path stroke="#e8e6ff" d="M12 4.6A4.3 4.3 0 1 1 5.2 10.4 3.4 3.4 0 0 0 12 4.6z"/>') +
+    '<path d="M9.5 20h8a3.4 3.4 0 0 0 .5-6.77 4.9 4.9 0 0 0-9.3-.9A3.9 3.9 0 0 0 9.5 20z"/>';
+  else if (k === 'cloud') p = '<path d="' + CLOUD + '"/>';
+  else if (k === 'fog') p = '<path d="M4 8.5h16M6 12.5h13M4 16.5h15"/>';
+  else if (k === 'rain') p = '<path d="' + CLOUD_UP + '"/><g stroke="#64d2ff"><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></g>';
+  else if (k === 'storm') p = '<path d="' + CLOUD_UP + '"/><path stroke="#ffd60a" d="M12.5 15.5l-2.2 3.6h3.2L11.3 22.5"/>';
+  else p = '<path d="' + CLOUD_UP + '"/><g fill="#fff" stroke="none"><circle cx="8.5" cy="18.5" r="1"/><circle cx="12.5" cy="20.5" r="1"/><circle cx="16.5" cy="18.5" r="1"/></g>';
+  return svg(p);
+}
+
+/* =========================================================
+   Hora y fechas
+   ========================================================= */
+function fmtHM2(h, m) {
+  if (S.h24) return pad(h) + ':' + pad(m);
+  return (h % 12 || 12) + ':' + pad(m) + (h < 12 ? ' a. m.' : ' p. m.');
+}
+function fmtShort(h, m) { return S.h24 ? pad(h) + ':' + pad(m) : (h % 12 || 12) + ':' + pad(m); }
+function clockHTML(d) {
+  var h = d.getHours(), m = d.getMinutes();
+  if (S.h24) return pad(h) + ':' + pad(m);
+  return (h % 12 || 12) + ':' + pad(m) + '<span class="ap">' + (h < 12 ? 'a. m.' : 'p. m.') + '</span>';
+}
+function dateLong(d, year) {
+  var o = { weekday: 'long', day: 'numeric', month: 'long' };
+  if (year) o.year = 'numeric';
+  return cap(d.toLocaleDateString('es-MX', o).replace(',', ''));
+}
+function hmISO(s) { return { h: parseInt(s.slice(11, 13), 10), m: parseInt(s.slice(14, 16), 10) }; }
+function fmtISO(s) { var t = hmISO(s); return fmtHM2(t.h, t.m); }
+function shortISO(s) { var t = hmISO(s); return fmtShort(t.h, t.m); }
+function hourLabel(h) { return S.h24 ? pad(h) + ':00' : (h % 12 || 12) + (h < 12 ? ' a. m.' : ' p. m.'); }
+function partOfDay(h) { return h === 0 ? 'de la noche' : h < 6 ? 'de la madrugada' : h < 12 ? 'de la mañana' : h === 12 ? 'del mediodía' : h < 19 ? 'de la tarde' : 'de la noche'; }
+function atPhrase(h, m, exact) {
+  var h12 = h % 12 || 12;
+  var mm = m === 0 ? (exact ? ' en punto' : '') : m === 15 ? ' y cuarto' : m === 30 ? ' y media' : ' y ' + m;
+  return (h12 === 1 ? 'a la una' : 'a las ' + h12) + mm + ' ' + partOfDay(h);
+}
+function nowPhrase(d) {
+  var p = atPhrase(d.getHours(), d.getMinutes(), true);
+  return cap(p.replace(/^a la una/, 'es la una').replace(/^a las/, 'son las')) + '.';
+}
+function sameDay(a, b) { var x = new Date(a), y = new Date(b); return x.toDateString() === y.toDateString(); }
+function relDay(ts) {
+  var now = Date.now();
+  if (sameDay(ts, now)) return 'hoy';
+  if (sameDay(ts, now + 864e5)) return 'mañana';
+  return 'el ' + new Date(ts).toLocaleDateString('es-MX', { weekday: 'long' });
+}
+function relPhrase(a) { var d = new Date(a.at); return relDay(a.at) + ' ' + atPhrase(d.getHours(), d.getMinutes()); }
+function nextAt(h, m) {
+  var d = new Date(); d.setSeconds(0, 0); d.setHours(h, m);
+  if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+function durText(sec) {
+  sec = Math.round(sec);
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60, p = [];
+  if (h) p.push(h === 1 ? 'una hora' : h + ' horas');
+  if (m) p.push(m === 1 ? 'un minuto' : m + ' minutos');
+  if (s && !h) p.push(s === 1 ? 'un segundo' : s + ' segundos');
+  return joinY(p) || 'un segundo';
+}
+function cdText(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+}
+
+/* =========================================================
+   Clima (Open-Meteo, sin llave)
+   ========================================================= */
+function cityKey() { return S.city.lat + ',' + S.city.lon; }
+var wxLoading = null;
+function fetchWeather(force) {
+  if (!force && wx && wx.key === cityKey() && Date.now() - wx.at < 14 * 60e3) { renderWeather(); return Promise.resolve(); }
+  if (wxLoading) return wxLoading;
+  var key = cityKey();
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + S.city.lat + '&longitude=' + S.city.lon +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m' +
+    '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,sunshine_duration' +
+    '&timezone=auto&forecast_days=7';
+  wxLoading = fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { if (key === cityKey()) { wx = { at: Date.now(), key: key, d: d }; save('wx', wx); } })
+    .catch(function (e) { console.warn('Clima', e); })
+    .then(function () { wxLoading = null; renderWeather(); });
+  return wxLoading;
+}
+function hourIndex(d) {
+  var now = d.current.time.slice(0, 13), t = d.hourly.time;
+  for (var i = 0; i < t.length; i++) if (t[i].slice(0, 13) >= now) return i;
+  return 0;
+}
+function uvLevel(u) { return u < 3 ? 'bajo' : u < 6 ? 'moderado' : u < 8 ? 'alto' : u < 11 ? 'muy alto' : 'extremo'; }
+function withWeather(fn) {
+  if (wx && wx.key === cityKey() && Date.now() - wx.at < 20 * 60e3) return fn(wx.d);
+  return fetchWeather(true).then(function () {
+    if (wx && wx.key === cityKey()) return fn(wx.d);
+    return { say: 'No pude consultar el clima. Revisa la conexión a internet.' };
+  });
+}
+function wxCard(d) {
+  var c = d.current, dl = d.daily;
+  return { title: S.city.name, bigIcon: wxIcon(c.weather_code, c.is_day), big: r0(c.temperature_2m) + '°',
+    sub: wxInfo(c.weather_code)[0] + ' · Máx ' + r0(dl.temperature_2m_max[0]) + '° · Mín ' + r0(dl.temperature_2m_min[0]) + '°' };
+}
+
+/* =========================================================
+   Audio: sonidos ambientales y campana (Web Audio, sin archivos)
+   ========================================================= */
+var ac = null, master = null, soundBus = null, silentEl = null, NB = {}, NBL = {};
+function silentWav() {
+  var sr = 8000, n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf), i;
+  function ws(o, s) { for (var k = 0; k < s.length; k++) v.setUint8(o + k, s.charCodeAt(k)); }
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n, true); ws(8, 'WAVE'); ws(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); ws(36, 'data'); v.setUint32(40, n, true);
+  for (i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function ensureAudio() {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!ac) {
+    try { ac = new AC(); } catch (e) { return null; }
+    master = ac.createGain(); master.gain.value = S.volume; master.connect(ac.destination);
+    var comp = ac.createDynamicsCompressor(); comp.connect(master);
+    soundBus = ac.createGain(); soundBus.connect(comp);
+  }
+  if (ac.state !== 'running' && ac.resume) { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); }
+  if (!silentEl) {
+    // En iOS, un <audio> activo hace que Web Audio suene aunque el interruptor de silencio esté activado.
+    silentEl = document.createElement('audio');
+    silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('x-webkit-airplay', 'deny');
+    silentEl.loop = true; silentEl.preload = 'auto'; silentEl.src = silentWav();
+  }
+  return ac;
+}
+function mediaSession(on) {
+  if (!silentEl) return;
+  if (on) { if (silentEl.paused) { var p = silentEl.play(); if (p && p.catch) p.catch(function () { }); } }
+  else if (!silentEl.paused) silentEl.pause();
+}
+function noiseBuf(type) {
+  if (NB[type]) return NB[type];
+  var sr = ac.sampleRate, len = Math.floor(sr * 6), f = Math.floor(sr * 0.25), buf = ac.createBuffer(2, len, sr);
+  for (var ch = 0; ch < 2; ch++) {
+    var d = buf.getChannelData(ch), b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0, i, w;
+    for (i = 0; i < len; i++) {
+      w = Math.random() * 2 - 1;
+      if (type === 'white') d[i] = w * 0.5;
+      else if (type === 'pink') {
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+        b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+      } else { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    }
+    for (i = 0; i < f; i++) { var k = i / f; d[i] = d[i] * k + d[len - f + i] * (1 - k); } // costura sin clic
+  }
+  NBL[type] = (len - f) / sr;
+  return (NB[type] = buf);
+}
+function nsrc(type) {
+  var s = ac.createBufferSource(), b = noiseBuf(type);
+  s.buffer = b; s.loop = true; s.loopStart = 0; s.loopEnd = NBL[type];
+  s.start(0, Math.random() * (NBL[type] - 0.5));
+  return s;
+}
+function bq(type, f, q) { var b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q != null) b.Q.value = q; return b; }
+function gn(v) { var g = ac.createGain(); g.gain.value = v; return g; }
+function lfo(freq, depth, param) { var o = ac.createOscillator(); o.frequency.value = freq; var g = gn(depth); o.connect(g); g.connect(param); o.start(0); return o; }
+function chain() { for (var i = 0; i < arguments.length - 1; i++) arguments[i].connect(arguments[i + 1]); }
+
+var SOUNDS = {
+  lluvia: { name: 'Lluvia', icon: IC.rain, build: function (out) {
+    var a = nsrc('pink'), b = nsrc('brown'), c = nsrc('white'), cg = gn(0.08);
+    chain(a, bq('highpass', 400), bq('lowpass', 6500), gn(0.9), out);
+    chain(b, bq('lowpass', 500), gn(0.45), out);
+    chain(c, bq('bandpass', 5200, 0.6), cg, out);
+    return [a, b, c, lfo(0.23, 0.04, cg.gain)];
+  } },
+  mar: { name: 'Olas del mar', icon: IC.waves, build: function (out) {
+    var a = nsrc('brown'), b = nsrc('pink'), lp = bq('lowpass', 700, 0.5), ga = gn(0.55), gb = gn(0.06);
+    chain(a, lp, ga, out);
+    chain(b, bq('highpass', 1800), gb, out);
+    return [a, b, lfo(0.085, 0.42, ga.gain), lfo(0.085, 450, lp.frequency), lfo(0.085, 0.055, gb.gain)];
+  } },
+  viento: { name: 'Viento', icon: IC.wind, build: function (out) {
+    var a = nsrc('pink'), b = nsrc('brown'), f = bq('bandpass', 520, 1.2), g = gn(1.1);
+    chain(a, f, g, out);
+    chain(b, bq('lowpass', 300), gn(0.35), out);
+    return [a, b, lfo(0.07, 300, f.frequency), lfo(0.13, 0.6, g.gain)];
+  } },
+  blanco: { name: 'Ruido blanco', icon: IC.noise, build: function (out) { var a = nsrc('white'); chain(a, gn(0.3), out); return [a]; } },
+  rosa: { name: 'Ruido rosa', icon: IC.noise, build: function (out) { var a = nsrc('pink'); chain(a, gn(0.75), out); return [a]; } },
+  cafe: { name: 'Ruido café', icon: IC.noise, build: function (out) { var a = nsrc('brown'); chain(a, gn(0.9), out); return [a]; } }
+};
+var SND_ORDER = ['lluvia', 'mar', 'viento', 'blanco', 'rosa', 'cafe'];
+
+function playSound(key, min) {
+  if (!SOUNDS[key] || !ensureAudio()) return false;
+  stopSound(false, true);
+  var g = ac.createGain(), t = ac.currentTime;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 2.5);
+  g.connect(soundBus);
+  sound = { key: key, nodes: SOUNDS[key].build(g), gain: g, until: min ? Date.now() + min * 60000 : 0 };
+  mediaSession(true);
+  app.classList.add('playing');
+  soundChanged();
+  return true;
+}
+function stopSound(fade, keepMedia) {
+  if (!sound) return;
+  var s = sound, t = ac.currentTime, dur = fade ? 1.8 : 0.12;
+  sound = null;
+  s.gain.gain.cancelScheduledValues(t);
+  s.gain.gain.setValueAtTime(Math.max(0.0001, s.gain.gain.value), t);
+  s.gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  setTimeout(function () {
+    s.nodes.forEach(function (n) { try { n.stop(); } catch (e) { } try { n.disconnect(); } catch (e) { } });
+    try { s.gain.disconnect(); } catch (e) { }
+  }, dur * 1000 + 120);
+  app.classList.remove('playing');
+  if (!keepMedia && !ringing) mediaSession(false);
+  soundChanged();
+}
+function duck(on) { if (soundBus) soundBus.gain.setTargetAtTime(on ? 0.22 : 1, ac.currentTime, 0.25); }
+function setVolume(v) {
+  S.volume = Math.max(0.05, Math.min(1, Math.round(v * 100) / 100)); saveS();
+  if (master) master.gain.setTargetAtTime(S.volume, ac.currentTime, 0.05);
+  $$('input[data-set=volume]').forEach(function (el) { el.value = S.volume; });
+}
+var chimeIv = null;
+function note(f, at, dur) {
+  var o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = gn(0.18);
+  o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.01;
+  o2.connect(g2); g2.connect(g); o.connect(g);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.32, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  g.connect(master); o.start(at); o2.start(at); o.stop(at + dur + 0.05); o2.stop(at + dur + 0.05);
+}
+function chimeOnce() {
+  if (!ac) return;
+  if (ac.state !== 'running') ac.resume();
+  var t = ac.currentTime + 0.05;
+  [659.25, 880, 1108.73, 1318.51].forEach(function (f, i) { note(f, t + i * 0.13, 1.4); });
+}
+function startChime() { ensureAudio(); mediaSession(true); duck(true); chimeOnce(); clearInterval(chimeIv); chimeIv = setInterval(chimeOnce, 1700); }
+function stopChime() { clearInterval(chimeIv); chimeIv = null; duck(false); if (!sound) mediaSession(false); }
+
+/* =========================================================
+   Voz: síntesis
+   ========================================================= */
+var synth = window.speechSynthesis || null, voice = null, utter = null, speakGuard = null, speakDone = null, primed = false;
+function esVoices() { return synth ? (synth.getVoices() || []).filter(function (v) { return /^es/i.test(v.lang); }) : []; }
+function pickVoice() {
+  var es = esVoices(), f = function (re) { return es.filter(function (v) { return re.test(v.lang); })[0]; };
+  voice = null;
+  if (S.voice) voice = es.filter(function (v) { return v.voiceURI === S.voice; })[0] || null;
+  if (!voice) voice = f(/es[-_]MX/i) || f(/es[-_](US|419)/i) || f(/es[-_]ES/i) || es[0] || null;
+  if (curSheet === 'settings') { var sel = $('select[data-set=voice]'); if (sel && sel.options.length < 2 && es.length) refreshSheet('settings'); }
+}
+function ttsClean(t) {
+  return String(t || '').replace(/°/g, ' grados').replace(/%/g, ' por ciento').replace(/km\/h/g, 'kilómetros por hora').replace(/—/g, ', ');
+}
+function stopSpeaking() { speakDone = null; utter = null; clearTimeout(speakGuard); if (synth) synth.cancel(); }
+function speak(text, done) {
+  var spoken = ttsClean(text);
+  clearTimeout(speakGuard);
+  speakDone = done || null;
+  var token = {};
+  utter = token;
+  var finish = function () {
+    if (utter !== token) return;
+    utter = null; clearTimeout(speakGuard); duck(false); setMode('idle');
+    var f = speakDone; speakDone = null; if (f) f();
+  };
+  setMode('speaking'); duck(true);
+  if (!synth || !spoken || MUTE) { speakGuard = setTimeout(finish, MUTE ? Math.min(2500, 600 + spoken.length * 25) : 400); return; }
+  synth.cancel();
+  var u = new SpeechSynthesisUtterance(spoken);
+  u.lang = voice ? voice.lang : 'es-MX';
+  if (voice) u.voice = voice;
+  u.rate = S.rate; u.pitch = 1; u.volume = Math.min(1, S.volume + 0.25);
+  u.onend = finish; u.onerror = finish;
+  token.u = u; // conservar la referencia (Safari pierde onend si se recolecta)
+  speakGuard = setTimeout(finish, 3000 + spoken.length * 90);
+  synth.speak(u);
+}
+
+/* =========================================================
+   Voz: reconocimiento (Safari iOS 14.5+ con HTTPS)
+   ========================================================= */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var canListen = !!SR && window.isSecureContext !== false;
+var rec = null;
+function stopListening(cancel) {
+  if (!rec) return;
+  var r = rec;
+  if (cancel) { r._cancel = true; rec = null; }
+  try { if (cancel) r.abort(); else r.stop(); } catch (e) { }
+}
+function listen() {
+  if (!canListen) { setTyping(true); heardSet('Escribe lo que necesitas', true); return; }
+  stopSpeaking(); stopListening(true); hideReply(); clearTimeout(closeT);
+  var r;
+  try { r = new SR(); } catch (e) { canListen = false; return listen(); }
+  rec = r;
+  r.lang = 'es-MX'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  var finalT = '', lastT = '', silT = null, err = null;
+  var maxT = setTimeout(function () { try { r.stop(); } catch (e) { } }, 10000);
+  r.onresult = function (e) {
+    var res = e.results, all = '', i;
+    for (i = 0; i < res.length; i++) all += res[i][0].transcript;
+    var first = res[0][0].transcript.trim().toLowerCase(), last = res[res.length - 1][0].transcript;
+    var txt = (res.length > 1 && last.trim().toLowerCase().indexOf(first) === 0) ? last : all;
+    txt = txt.replace(/\s+/g, ' ').trim();
+    if (!txt) return;
+    lastT = txt; heardSet(cap(txt), false);
+    if (res[res.length - 1].isFinal) finalT = txt;
+    clearTimeout(silT);
+    silT = setTimeout(function () { try { r.stop(); } catch (e) { } }, finalT ? 250 : 1300);
+  };
+  r.onerror = function (e) { err = e.error; };
+  r.onend = function () {
+    clearTimeout(silT); clearTimeout(maxT);
+    if (rec === r) rec = null;
+    if (ac && ac.state !== 'running') { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); }
+    if (sound) mediaSession(true);
+    if (r._cancel) return;
+    var txt = finalT || lastT;
+    if (txt) { handle(txt); return; }
+    duck(false); setMode('idle');
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
+      canListen = false; heardSet('Sin acceso al micrófono', true); setTyping(true);
+      showReply({ show: 'Permite el micrófono para esta página y activa Dictado en Ajustes › General › Teclado. El micrófono solo funciona si Orbe se abre con HTTPS. Mientras tanto, escribe tu petición.', card: { title: 'Micrófono' } });
+    } else if (err === 'network') { heardSet('El reconocimiento de voz no está disponible aquí', true); setTyping(true); }
+    else if (err === 'audio-capture') { heardSet('No encontré un micrófono', true); setTyping(true); }
+    else if (err === 'aborted') { }
+    else { heardSet('No te escuché. Toca el orbe para intentarlo de nuevo.', true); scheduleClose(8000); }
+  };
+  try { r.start(); setMode('listening'); duck(true); heardSet('Te escucho…', true); }
+  catch (e) { rec = null; setTyping(true); heardSet('Escribe lo que necesitas', true); }
+}
+
+/* =========================================================
+   Comprensión del lenguaje (local, en español)
+   ========================================================= */
+var NUM = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
+  once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20,
+  veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26,
+  veintisiete: 27, veintiocho: 28, veintinueve: 29 };
+var TENS = { treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90 };
+var HUN = { cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600,
+  setecientos: 700, ochocientos: 800, novecientos: 900 };
+function unitAfterY(w, j) { return w[j] === 'y' && NUM[w[j + 1]] != null && NUM[w[j + 1]] > 0 && NUM[w[j + 1]] < 10; }
+function wordsToDigits(s) {
+  var w = s.split(' '), out = [], i = 0;
+  while (i < w.length) {
+    var x = w[i], val = null, j = i;
+    if (HUN[x] != null) {
+      val = HUN[x]; j++;
+      if (TENS[w[j]] != null) { val += TENS[w[j]]; j++; if (unitAfterY(w, j)) { val += NUM[w[j + 1]]; j += 2; } }
+      else if (NUM[w[j]] != null) { val += NUM[w[j]]; j++; }
+    } else if (TENS[x] != null) {
+      val = TENS[x]; j++;
+      if (unitAfterY(w, j)) { val += NUM[w[j + 1]]; j += 2; }
+    } else if (NUM[x] != null) { val = NUM[x]; j++; }
+    else if (x === 'mil') { val = 1000; j++; }
+    if (val != null) {
+      if (w[j] === 'mil') { val *= 1000; j++; }
+      out.push(String(val)); i = j;
+    } else { out.push(x); i++; }
+  }
+  return out.join(' ');
+}
+function prep(raw) {
+  var t = String(raw).toLowerCase();
+  if (t.normalize) t = t.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  t = t.replace(/\b([ap])\.\s?m\./g, '$1m').replace(/\b([ap]) m\b/g, '$1m');
+  t = t.replace(/(\d),(\d{3})\b/g, '$1$2').replace(/(\d)\.(\d)/g, '$1#$2');
+  t = t.replace(/[¿?¡!.,;"“”«»]/g, ' ').replace(/#/g, '.');
+  t = t.replace(/\bpor favor\b/g, ' ').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(oye orbe|oye|orbe|hey|ok|okay)\s+/, '');
+  t = t.replace(/\bpor ?ciento\b/g, '%');
+  t = wordsToDigits(t);
+  t = t.replace(/\bmedia hora\b/g, '30 minutos')
+    .replace(/\b(1 )?cuarto de hora\b/g, '15 minutos')
+    .replace(/\b(\d+) horas? y media\b/g, '$1 horas 30 minutos')
+    .replace(/\bhora y media\b/g, '1 hora 30 minutos')
+    .replace(/\b(\d+) minutos? y medio\b/g, '$1 minutos 30 segundos');
+  return t;
+}
+function isTomorrow(t) { return /\bmanana\b/.test(t.replace(/(de|en|por|esta) la manana|esta manana/g, '')); }
+function parseDur(t) {
+  var re = /(\d+(?:\.\d+)?)\s*(horas?|hrs?|minutos?|mins?|segundos?|segs?)\b/g, m, sec = 0, any = false;
+  while ((m = re.exec(t))) { any = true; var n = parseFloat(m[1]), u = m[2]; sec += n * (u.charAt(0) === 'h' ? 3600 : u.charAt(0) === 'm' ? 60 : 1); }
+  if (!any) { var m2 = t.match(/\b(?:de|por|en|a)\s+(\d+(?:\.\d+)?)\b(?!\s*:)/); if (m2) sec = parseFloat(m2[1]) * 60; }
+  return Math.round(sec);
+}
+function parseClock(t) {
+  var m = t.match(/\b(?:a|de|para) (?:las|la) (\d{1,2})(?:[: ](\d{2})(?!\d))?(.*)$/), h, mi, rest, r;
+  if (!m) { m = t.match(/\b(\d{1,2}):(\d{2})(.*)$/); }
+  if (!m) return null;
+  h = +m[1]; mi = m[2] != null ? +m[2] : 0; rest = m[3] || '';
+  if (m[2] == null) {
+    if ((r = rest.match(/^ y (media|cuarto|\d{1,2})\b/))) mi = r[1] === 'media' ? 30 : r[1] === 'cuarto' ? 15 : +r[1];
+    else if ((r = rest.match(/^ menos (cuarto|\d{1,2})\b/))) { mi = 60 - (r[1] === 'cuarto' ? 15 : +r[1]); h = h - 1; if (h === 0) h = 12; }
+  }
+  if (mi > 59 || h > 24) return null;
+  if (h > 12) return { h: h % 24, m: mi };
+  if (/\b(de la manana|am|de la madrugada|en la manana|temprano)\b/.test(rest)) return { h: h === 12 ? 0 : h, m: mi };
+  if (/\b(de la noche|en la noche)\b/.test(rest)) return { h: h === 12 ? 0 : (h < 5 ? h : h + 12), m: mi };
+  if (/\b(de la tarde|pm|en la tarde|del mediodia)\b/.test(rest)) return { h: h === 12 ? 12 : h + 12, m: mi };
+  var a = h % 12, b = h % 12 + 12;
+  return nextAt(a, mi) <= nextAt(b, mi) ? { h: a, m: mi, amb: true } : { h: b, m: mi, amb: true };
+}
+function calc(s) {
+  var i = 0; s = s.replace(/\s+/g, '');
+  function num() { var m = s.slice(i).match(/^\d+(\.\d+)?/); if (!m) throw new Error('num'); i += m[0].length; return parseFloat(m[0]); }
+  function atom() {
+    if (s.charAt(i) === '-') { i++; return -atom(); }
+    if (s.charAt(i) === '(') { i++; var v = expr(); if (s.charAt(i) !== ')') throw new Error(')'); i++; return v; }
+    return num();
+  }
+  function pow() { var b = atom(); if (s.charAt(i) === '^') { i++; return Math.pow(b, pow()); } return b; }
+  function term() { var v = pow(); while (s.charAt(i) === '*' || s.charAt(i) === '/') { var op = s.charAt(i++), r = pow(); v = op === '*' ? v * r : v / r; } return v; }
+  function expr() { var v = term(); while (s.charAt(i) === '+' || s.charAt(i) === '-') { var op = s.charAt(i++), r = term(); v = op === '+' ? v + r : v - r; } return v; }
+  var v = expr();
+  if (i !== s.length) throw new Error('fin');
+  return v;
+}
+
+var JOKES = [
+  '¿Qué le dijo el sol al panel solar? Contigo siempre me siento con mucha energía.',
+  '¿Por qué el panel solar sacó diez en el examen? Porque era muy brillante.',
+  '¿Cuál es el colmo de un electricista? Que su esposa se llame Luz y sus hijos le sigan la corriente.',
+  '¿Qué le dice un techo a otro techo? Techo de menos.',
+  '¿Qué hace una abeja en el gimnasio? ¡Zum-ba!',
+  '¿Qué le dijo un pez a otro pez? Nada.',
+  '¿Cómo se despiden los químicos? Ácido un placer.',
+  '¿Qué le dijo una impresora a otra? ¿Esa hoja es tuya o es impresión mía?'
+];
+var EXAMPLES = [
+  ['Hora y clima', ['¿Qué hora es?', '¿Qué tiempo hace?', '¿Va a llover hoy?', '¿Cómo estará el clima mañana?', '¿A qué hora se pone el sol?', '¿Cuántas horas de sol habrá hoy?']],
+  ['Temporizadores y alarmas', ['Pon un temporizador de 10 minutos', 'Temporizador de media hora para la pasta', '¿Cuánto le falta al temporizador?', 'Despiértame a las 7 de la mañana', 'Pon una alarma a las 6:30 todos los días', 'Cancela el temporizador']],
+  ['Sonidos', ['Pon sonido de lluvia', 'Reproduce olas del mar por 30 minutos', 'Pon ruido blanco', 'Sube el volumen', 'Detén el sonido']],
+  ['Lista', ['Agrega leche y huevos a la lista', '¿Qué hay en mi lista?', 'Quita leche de la lista', 'Borra la lista']],
+  ['Más', ['¿Cuánto es 25 por 4?', '¿Cuánto es el 15 por ciento de 380?', 'Cuéntame un chiste', 'Águila o sol', 'Modo noche', 'Buenas noches']]
+];
+
+function iHelp(t) {
+  if (!/(que puedes hacer|que sabes hacer|\bayuda\b|que comandos|como funcionas|que haces)/.test(t)) return null;
+  return { say: 'Puedo decirte la hora y el clima, poner temporizadores y alarmas, reproducir sonidos para relajarte, llevar tu lista de compras, hacer cuentas y contarte un chiste.',
+    card: { title: 'Prueba decir', cmds: ['¿Qué tiempo hace?', 'Pon un temporizador de 10 minutos', 'Pon sonido de lluvia', 'Agrega pan a la lista'] }, hold: 12000 };
+}
+function iOpen(t) {
+  var m = t.match(/^(?:abre|abrir|muestra|muestrame|ensename|ver|ve a|ir a)\s+(?:los |las |el |la |mis |mi )?(ajustes|configuracion|clima|pronostico|temporizadores|alarmas|sonidos|lista)\b/);
+  if (!m) return null;
+  var map = { ajustes: 'settings', configuracion: 'settings', clima: 'weather', pronostico: 'weather', temporizadores: 'timers', alarmas: 'timers', sonidos: 'sounds', lista: 'list' };
+  return { open: map[m[1]] };
+}
+function splitItems(s) {
+  return s.split(/,|\s+y\s+|\s+e\s+/).map(function (x) { return x.replace(/^(el|la|los|las|un|una|unos|unas)\s+/, '').trim(); })
+    .filter(function (x) { return x.length > 0; });
+}
+function addItem(text) { list.push({ id: uid(), text: cap(text), done: false }); }
+function listSay() {
+  var p = list.filter(function (i) { return !i.done; }).map(function (i) { return i.text.toLowerCase(); });
+  return p.length ? 'En tu lista tienes: ' + joinY(p) + '.' : 'Tu lista está vacía.';
+}
+function listCard() { return { icon: IC.list, title: 'Lista', items: list.filter(function (i) { return !i.done; }).slice(0, 6).map(function (i) { return i.text; }) }; }
+function iList(t, o) {
+  if (!/\blista\b/.test(t)) return null;
+  var m = o.match(/(?:agrega|agregar|agrégale|añade|añadir|anade|pon|ponle|apunta|anota|incluye|mete)\s+(.+?)\s+(?:a|en)\s+(?:la|mi)\s+lista/);
+  if (m) {
+    var items = splitItems(m[1]);
+    if (!items.length) return { say: '¿Qué agrego a la lista?' };
+    items.forEach(addItem); listChanged();
+    return { say: 'Agregué ' + joinY(items) + ' a tu lista.', card: listCard() };
+  }
+  m = o.match(/(?:quita|quitar|borra|borrar|elimina|eliminar|tacha|tachar)\s+(.+?)\s+de\s+(?:la|mi)\s+lista/);
+  if (m && !/^(toda|todo)$/.test(m[1])) {
+    var q = prep(m[1]).replace(/^(el|la|los|las)\s+/, ''), hit = null;
+    list.forEach(function (it) { if (!hit && prep(it.text).indexOf(q) >= 0) hit = it; });
+    if (!hit) return { say: 'No encontré ' + m[1] + ' en tu lista.' };
+    list = list.filter(function (it) { return it !== hit; }); listChanged();
+    return { say: 'Quité ' + hit.text.toLowerCase() + ' de tu lista.', card: listCard() };
+  }
+  if (/(borra|borrar|limpia|limpiar|vacia|vaciar|elimina|eliminar)\s+(toda\s+)?(la|mi)\s+lista/.test(t)) {
+    list = []; listChanged(); return { say: 'Listo, tu lista está vacía.' };
+  }
+  var np = list.filter(function (i) { return !i.done; }).length;
+  return { say: listSay(), show: np ? np + (np === 1 ? ' pendiente' : ' pendientes') : 'Tu lista está vacía.', card: listCard(), hold: 10000 };
+}
+var CANCEL_RE = /\b(cancela|cancelar|cancelame|quita|quitar|quitame|elimina|eliminar|borra|borrar|deten|detener|apaga|apagar|desactiva|desactivar)\b/;
+function iCancel(t) {
+  if (!CANCEL_RE.test(t) && !/\b(para|parar)\s+(el |la |los |las |mi |mis )?(temporizador|timer|cronometro|alarma)/.test(t)) return null;
+  if (/(temporizador|timer|cronometro|cuenta regresiva)/.test(t)) {
+    if (!timers.length) return { say: 'No tienes temporizadores activos.' };
+    var n = timers.length; timers = []; timersChanged();
+    return { say: n === 1 ? 'Listo, cancelé el temporizador.' : 'Listo, cancelé los ' + n + ' temporizadores.' };
+  }
+  if (/alarma/.test(t)) {
+    var on = alarms.slice().sort(function (a, b) { return a.at - b.at; });
+    if (!on.length) return { say: 'No tienes alarmas.' };
+    if (/todas/.test(t) || on.length === 1) { var k = on.length; alarms = []; alarmsChanged(); return { say: k === 1 ? 'Listo, eliminé la alarma.' : 'Listo, eliminé las ' + k + ' alarmas.' }; }
+    var clk = parseClock(t), target = on[0];
+    if (clk) {
+      var f = on.filter(function (a) { return a.h === clk.h && a.m === clk.m; })[0] || on.filter(function (a) { return a.h % 12 === clk.h % 12 && a.m === clk.m; })[0];
+      if (f) target = f;
+    }
+    alarms = alarms.filter(function (a) { return a !== target; }); alarmsChanged();
+    return { say: 'Listo, eliminé la alarma de ' + atPhrase(target.h, target.m).replace(/^a /, '') + '.' };
+  }
+  return null;
+}
+function iAlarm(t) {
+  if (!/(alarma|despiertame|despertador|levantame)/.test(t)) return null;
+  var create = /(pon|ponme|crea|programa|agrega|configura|ajusta|activa|despiertame|levantame|nueva|quiero)/.test(t);
+  var clk = parseClock(t);
+  if (!create && !clk) {
+    var on = alarms.filter(function (a) { return a.on; }).sort(function (a, b) { return a.at - b.at; });
+    if (!on.length) return { say: 'No tienes alarmas activas.' };
+    return { say: on.length === 1 ? 'Tienes una alarma ' + relPhrase(on[0]) + '.' : 'Tienes ' + on.length + ' alarmas. La próxima suena ' + relPhrase(on[0]) + '.',
+      card: { icon: IC.alarm, title: 'Alarmas', items: on.map(function (a) { return fmtHM2(a.h, a.m) + ' · ' + relDay(a.at); }) } };
+  }
+  var at, h, m;
+  var rep = /(todos los dias|diario|diaria|cada dia|entre semana)/.test(t);
+  if (clk && clk.amb && clk.h >= 16 && clk.h <= 23 && (rep || /(despiertame|levantame|despertador)/.test(t))) clk.h -= 12;
+  if (clk) { h = clk.h; m = clk.m; at = nextAt(h, m); if (isTomorrow(t) && sameDay(at, Date.now())) at += 864e5; }
+  else {
+    var sec = parseDur(t);
+    if (!sec || !/\ben\b/.test(t)) return { say: '¿A qué hora? Por ejemplo: despiértame a las 7 de la mañana.' };
+    at = Date.now() + sec * 1000; var dd = new Date(at); h = dd.getHours(); m = dd.getMinutes();
+  }
+  var a = addAlarm(h, m, rep, '', at);
+  return { say: 'Listo. Tu alarma sonará ' + relPhrase(a) + (rep ? ', todos los días' : '') + '.',
+    card: { icon: IC.alarm, title: 'Alarma', big: fmtHM2(h, m), sub: cap(relDay(a.at)) + (rep ? ' · Todos los días' : '') } };
+}
+function lblShow(l) { return cap(String(l || '').replace(/^(el|la|los|las|mi|mis) /, '')); }
+function timerCard(tm) {
+  return { icon: IC.timer, title: tm.label ? 'Temporizador · ' + lblShow(tm.label) : 'Temporizador',
+    bigHTML: '<span class="accent" data-end="' + tm.end + '">' + cdText((tm.end - Date.now()) / 1000) + '</span>' };
+}
+function timerLabel(o) {
+  var m = o.match(/\b(?:para|de)\s+((?:el |la |los |las |mi |mis )?[a-záéíóúñü ]{3,30})$/);
+  if (!m) return '';
+  var l = m[1].trim();
+  return /(minuto|segundo|hora|temporizador|timer|favor)/.test(l) ? '' : l;
+}
+function iTimer(t, o) {
+  if (/(cuanto (le )?(falta|queda)|tiempo (queda|restante|falta)|cuanto tiempo le queda)/.test(t)) {
+    if (!timers.length) return { say: 'No tienes temporizadores activos.' };
+    var tt = timers[0], left = (tt.end - Date.now()) / 1000;
+    return { say: 'Faltan ' + durText(Math.max(1, left)) + (tt.label ? ' para ' + tt.label : '') + '.' + (timers.length > 1 ? ' Tienes ' + timers.length + ' temporizadores activos.' : ''), card: timerCard(tt) };
+  }
+  var durOnly = /^(\d+(\.\d+)? (horas?|minutos?|segundos?) ?)+$/.test(t);
+  if (!/(temporizador|timer|cronometro|cuenta regresiva|avisame en|recuerdame en)/.test(t) && !durOnly) return null;
+  var sec = parseDur(t);
+  if (!sec) return { say: '¿De cuánto tiempo? Por ejemplo: pon un temporizador de 5 minutos.' };
+  if (sec > 86400) return { say: 'El máximo es de 24 horas.' };
+  var label = timerLabel(o), tm = addTimer(sec, label);
+  return { say: 'Listo. Temporizador de ' + durText(sec) + (label ? ' para ' + label : '') + '.', card: timerCard(tm) };
+}
+function iMusic(t) {
+  if (!/(musica|cancion|canciones|spotify|radio|podcast|playlist)/.test(t)) return null;
+  return { say: 'Todavía no puedo reproducir música, pero tengo sonidos ambientales: lluvia, olas del mar, viento y ruido blanco.',
+    card: { icon: IC.wave, title: 'Sonidos', cmds: ['Pon sonido de lluvia', 'Reproduce olas del mar', 'Pon ruido blanco'] }, hold: 9000 };
+}
+var SOUND_MATCH = [['rosa', /ruido rosa/], ['cafe', /ruido (cafe|marron)/], ['blanco', /ruido blanco|\bruido\b/], ['lluvia', /lluvia|lluvioso|llover/], ['mar', /\b(mar|olas|oceano|playa)\b/], ['viento', /\bviento\b/]];
+var STOP_RE = /^(deten|detente|detener|para|parar|apaga|apagar|quita|quitar|pausa|pausar|stop|silencio|callate|ya|basta|alto)\b/;
+function iSound(t) {
+  var mentions = /(sonido|ruido|lluvia|\bmar\b|olas|viento)/.test(t);
+  if (STOP_RE.test(t) && (mentions || t.split(' ').length <= 3)) {
+    if (sound) { stopSound(true); return { say: 'Listo.', hold: 1500 }; }
+    if (!mentions) return { say: 'Listo.', hold: 1200 };
+  }
+  if (!/\b(pon|ponme|reproduce|reproducir|toca|quiero|activa|inicia|escuchar|sonido|sonidos|relajante|relajarme|dormir|ambiente)\b/.test(t) && !/^(ruido|lluvia|olas|viento)/.test(t)) return null;
+  var key = null, i;
+  for (i = 0; i < SOUND_MATCH.length; i++) if (SOUND_MATCH[i][1].test(t)) { key = SOUND_MATCH[i][0]; break; }
+  if (!key) { if (/(sonido|relaj|dormir|ambiente)/.test(t)) key = 'lluvia'; else return null; }
+  var mm = t.match(/(?:por|durante) (\d+(?:\.\d+)?) ?(horas?|minutos?)/);
+  var min = mm ? parseFloat(mm[1]) * (mm[2].charAt(0) === 'h' ? 60 : 1) : S.sleepMin;
+  if (!playSound(key, min)) return { say: 'Este navegador no puede reproducir sonido.' };
+  return { say: SOUNDS[key].name + (min ? ' durante ' + durText(min * 60) : '') + '.',
+    card: { icon: IC.wave, title: 'Sonidos', big: SOUNDS[key].name, sub: min ? 'Se apaga en ' + durText(min * 60) : 'Toca + o − en el orbe para el volumen' }, hold: 3000 };
+}
+function iVolume(t) {
+  var m = t.match(/volumen (?:al?|en) (\d{1,3})/);
+  if (m) setVolume(Math.min(100, +m[1]) / 100);
+  else if (/(sube|subir|subele|aumenta|mas fuerte|mas alto|mas volumen)/.test(t)) setVolume(S.volume + 0.15);
+  else if (/(baja|bajar|bajale|disminuye|mas bajo|mas despacio|menos volumen|quedito)/.test(t)) setVolume(S.volume - 0.15);
+  else return null;
+  var p = r0(S.volume * 100);
+  return { say: 'Volumen al ' + p + '%.', card: { title: 'Volumen', big: p + '%' }, hold: 1800 };
+}
+function iSun(t) {
+  if (!/(amanece|amanecer|sale el sol|salida del sol|atardece|atardecer|se pone el sol|puesta (del|de) sol|anochece|horas de sol|indice uv|rayos uv|ultravioleta|radiacion|cuanto sol|bloqueador|protector solar)/.test(t)) return null;
+  var i = isTomorrow(t) ? 1 : 0, cuando = i ? 'Mañana' : 'Hoy';
+  return withWeather(function (d) {
+    var dl = d.daily, sr = hmISO(dl.sunrise[i]), ss = hmISO(dl.sunset[i]), hrs = (dl.sunshine_duration[i] || 0) / 3600, uv = dl.uv_index_max[i] || 0, say;
+    if (/(amanece|amanecer|sale el sol|salida)/.test(t)) say = cuando + ' amanece ' + atPhrase(sr.h, sr.m) + '.';
+    else if (/(atardece|atardecer|pone el sol|puesta|anochece)/.test(t)) say = cuando + ' el sol se pone ' + atPhrase(ss.h, ss.m) + '.';
+    else if (/(uv|ultravioleta|bloqueador|protector)/.test(t)) say = 'El índice UV máximo ' + cuando.toLowerCase() + ' será de ' + r0(uv) + ', nivel ' + uvLevel(uv) + '.' + (uv >= 6 ? ' Usa protector solar.' : '');
+    else say = cuando + ' habrá alrededor de ' + fmt1(hrs) + ' horas de sol, con índice UV máximo de ' + r0(uv) + '.';
+    return { say: say, card: { icon: IC.sunrise, title: 'Sol · ' + S.city.name, items: ['Amanecer: ' + fmtHM2(sr.h, sr.m), 'Atardecer: ' + fmtHM2(ss.h, ss.m), 'Horas de sol: ' + fmt1(hrs), 'UV máximo: ' + r0(uv) + ' (' + uvLevel(uv) + ')'] } };
+  });
+}
+function iWeather(t) {
+  if (!/(clima|tiempo hace|que tiempo|temperatura|grados|llover|lluvia|llueve|lloviendo|frio|calor|pronostico|paraguas|sombrilla|nublado|soleado|chamarra|sueter|tormenta|humedad)/.test(t)) return null;
+  var tomorrow = isTomorrow(t);
+  return withWeather(function (d) {
+    var c = d.current, dl = d.daily, city = S.city.name;
+    if (tomorrow) {
+      var inf = wxInfo(dl.weather_code[1]), mx = r0(dl.temperature_2m_max[1]), mn = r0(dl.temperature_2m_min[1]), pp = dl.precipitation_probability_max[1] || 0;
+      return { say: 'Mañana en ' + city + ': ' + inf[0].toLowerCase() + ', con máxima de ' + mx + ' y mínima de ' + mn + ' grados.' + (pp >= 30 || /(llover|lluvia|llueve|paraguas|sombrilla)/.test(t) ? ' La probabilidad de lluvia es de ' + pp + '%.' : ''),
+        card: { title: 'Mañana · ' + city, bigIcon: wxIcon(dl.weather_code[1], 1), big: mx + '° / ' + mn + '°', sub: inf[0] + (pp ? ' · Lluvia ' + pp + '%' : '') } };
+    }
+    if (/(llover|lluvia|llueve|lloviendo|paraguas|sombrilla)/.test(t)) {
+      var hi = hourIndex(d), when = null, maxp = 0, k, say;
+      for (k = hi; k < hi + 14 && k < d.hourly.time.length; k++) { var p = d.hourly.precipitation_probability[k] || 0; if (p > maxp) maxp = p; if (p >= 50 && when === null) when = d.hourly.time[k]; }
+      if (rainy(c.weather_code)) say = 'Sí, está lloviendo en este momento en ' + city + '.';
+      else if (when) { var hm = hmISO(when); say = 'Es probable que llueva ' + atPhrase(hm.h, 0) + ', con ' + maxp + '% de probabilidad.' + (/(paraguas|sombrilla)/.test(t) ? ' Mejor lleva paraguas.' : ''); }
+      else say = 'No se espera lluvia en las próximas horas. La probabilidad máxima es de ' + maxp + '%.';
+      return { say: say, card: wxCard(d) };
+    }
+    var say2 = 'Ahora en ' + city + ' hay ' + r0(c.temperature_2m) + ' grados y ' + wxInfo(c.weather_code)[2] + '. Hoy la máxima será de ' + r0(dl.temperature_2m_max[0]) + ' y la mínima de ' + r0(dl.temperature_2m_min[0]) + '.';
+    if (/(frio|chamarra|sueter)/.test(t)) say2 += c.apparent_temperature < 15 ? ' Sí hace fresco, lleva algo para abrigarte.' : ' No hace mucho frío.';
+    if (/calor/.test(t)) say2 += c.apparent_temperature > 27 ? ' Sí hace calor, mantente hidratado.' : ' No hace mucho calor.';
+    return { say: say2, card: wxCard(d) };
+  });
+}
+function iTime(t) {
+  var d = new Date();
+  if (/(que hora|la hora|hora es|horas son)/.test(t)) return { say: nowPhrase(d), card: { icon: IC.timer, title: 'Hora', bigHTML: clockHTML(d) } };
+  if (/(que dia|que fecha|dia es hoy|fecha de hoy|a cuanto estamos|en que ano)/.test(t)) {
+    var s = dateLong(d, true); return { say: 'Hoy es ' + s.charAt(0).toLowerCase() + s.slice(1) + '.', card: { title: 'Fecha', big: String(d.getDate()), sub: s } };
+  }
+  return null;
+}
+function iMath(t) {
+  var m = t.match(/(?:cuanto (?:es|son|da)|calcula|resuelve)\s+(?:el |la )?(.+)/), e;
+  if (m) e = m[1];
+  else if (/^[\d\s.+\-*\/x()]+$/.test(t) && /\d\s*[+\-*\/x]\s*\d/.test(t)) e = t;
+  else return null;
+  var res, p = e.match(/(\d+(?:\.\d+)?) ?(?:por ?ciento|%) de (\d+(?:\.\d+)?)/);
+  try {
+    if (p) res = parseFloat(p[1]) * parseFloat(p[2]) / 100;
+    else {
+      e = e.replace(/raiz cuadrada de (\d+(?:\.\d+)?)/g, function (_, n) { return String(Math.sqrt(parseFloat(n))); })
+        .replace(/al cuadrado/g, '^2').replace(/al cubo/g, '^3').replace(/elevado a(?: la)?/g, '^')
+        .replace(/multiplicado por|\bpor\b|\bx\b|×/g, '*').replace(/dividido (?:entre|por)|\bentre\b|\bsobre\b|÷/g, '/')
+        .replace(/\bmas\b/g, '+').replace(/\bmenos\b/g, '-').replace(/[^\d.+\-*\/^()]/g, '');
+      if (!/\d/.test(e)) return null;
+      res = calc(e);
+    }
+  } catch (err) { return { say: 'No pude calcular eso. Intenta algo como: cuánto es 25 por 4.' }; }
+  if (!isFinite(res)) return { say: 'Eso no tiene un resultado válido.' };
+  var out = res.toLocaleString('es-MX', { maximumFractionDigits: 4 });
+  return { say: 'Son ' + out + '.', card: { title: 'Cálculo', big: out } };
+}
+function iFun(t) {
+  if (/(chiste|hazme reir|algo gracioso|algo chistoso)/.test(t)) return { say: rnd(JOKES), hold: 9000 };
+  if (/(aguila o sol|cara o cruz|moneda|volado)/.test(t)) { var s = Math.random() < 0.5 ? 'águila' : 'sol'; return { say: 'Salió ' + s + '.', card: { title: 'Volado', big: cap(s) } }; }
+  if (/\bdados?\b/.test(t)) { var n = 1 + Math.floor(Math.random() * 6); return { say: 'Salió ' + n + '.', card: { title: 'Dado', big: String(n) } }; }
+  var m = t.match(/numero (?:al azar|aleatorio)(?: entre| del)? (\d+) (?:y|al|a) (\d+)/);
+  if (m) { var a = +m[1], b = +m[2], lo = Math.min(a, b), hi = Math.max(a, b), x = lo + Math.floor(Math.random() * (hi - lo + 1)); return { say: 'Tu número es ' + x + '.', card: { title: 'Número al azar', big: String(x) } }; }
+  return null;
+}
+function iNight(t) {
+  if (/(modo noche|modo nocturno|modo dormir|pantalla de noche)/.test(t)) {
+    if (/(desactiva|quita|apaga|sal|salir|termina|cancela)/.test(t)) { setNight(false); return { say: 'Listo, desactivé el modo noche.' }; }
+    setNight(true); return { say: 'Modo noche activado. Toca la pantalla para verla un momento.', hold: 2500 };
+  }
+  if (/^buenas noches/.test(t)) {
+    setNight(true); var na = nextAlarm();
+    return { say: 'Buenas noches.' + (na ? ' Tu alarma suena ' + relPhrase(na) + '.' : '') + ' Activé el modo noche.', hold: 2500 };
+  }
+  return null;
+}
+function iSmall(t) {
+  if (/^(hola|buenos dias|buen dia|buenas tardes|buenas|que tal|hey|que onda)\b/.test(t)) {
+    var h = new Date().getHours(), g = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+    var extra = (wx && wx.key === cityKey()) ? ' Hay ' + r0(wx.d.current.temperature_2m) + ' grados en ' + S.city.name + '.' : '';
+    return { say: g + '.' + extra + ' ¿En qué te ayudo?' };
+  }
+  if (/\bgracias\b/.test(t)) return { say: rnd(['De nada.', 'Con gusto.', 'Para eso estoy.']), hold: 2000 };
+  if (/(como estas|como te va)/.test(t)) return { say: 'Muy bien, con toda la energía. Gracias por preguntar.' };
+  if (/(como te llamas|quien eres|tu nombre|que eres)/.test(t)) return { say: 'Soy Orbe, un asistente que vive en el navegador. Te ayudo con la hora, el clima, temporizadores, alarmas, sonidos y tu lista.' };
+  if (/(te quiero|eres la mejor|eres el mejor|me caes bien)/.test(t)) return { say: 'Qué amable. Aquí sigo para ayudarte.' };
+  return null;
+}
+function understand(raw) {
+  var o = String(raw).toLowerCase().replace(/[¿?¡!"“”.]/g, ' ').replace(/\s+/g, ' ').trim();
+  var t = prep(raw);
+  if (!t) return { say: 'No te entendí.' };
+  var fns = [iHelp, iOpen, iList, iCancel, iAlarm, iTimer, iMusic, iSound, iVolume, iSun, iWeather, iTime, iMath, iFun, iNight, iSmall];
+  for (var i = 0; i < fns.length; i++) { var r = fns[i](t, o); if (r) return r; }
+  return { say: 'Todavía no sé hacer eso. Puedo decirte la hora y el clima, poner temporizadores y alarmas, sonidos para relajarte o llevar tu lista.',
+    card: { title: 'Prueba decir', cmds: ['¿Qué tiempo hace?', 'Pon un temporizador de 5 minutos', 'Pon sonido de lluvia'] }, hold: 10000 };
+}
+
+/* =========================================================
+   Asistente (capa con el orbe)
+   ========================================================= */
+var asst = $('#asst'), heard = $('#heard'), reply = $('#reply'), typeIn = $('#typeIn'), closeT = null;
+function setMode(m) {
+  mode = m;
+  asst.classList.remove('st-listening', 'st-thinking', 'st-speaking');
+  if (m !== 'idle') asst.classList.add('st-' + m);
+}
+function heardSet(text, dim) { heard.textContent = text || ''; heard.classList.toggle('dim', !!dim); }
+function hideReply() { reply.classList.remove('show'); reply.innerHTML = ''; }
+function showReply(res) {
+  var c = res.card || {}, h = '';
+  if (c.title) h += '<div class="r-title">' + (c.icon || '') + esc(c.title) + '</div>';
+  if (c.bigHTML) h += '<div class="r-big">' + c.bigHTML + '</div>';
+  else if (c.big) h += '<div class="r-big">' + (c.bigIcon || '') + esc(c.big) + '</div>';
+  if (c.sub) h += '<div class="r-sub">' + esc(c.sub) + '</div>';
+  var text = res.show != null ? res.show : res.say;
+  if (text) h += '<div class="r-text">' + esc(text) + '</div>';
+  if (c.items && c.items.length) h += '<ul>' + c.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  if (c.cmds && c.cmds.length) h += '<ul>' + c.cmds.map(function (x) { return '<li class="cmd" data-act="cmd" data-q="' + esc(x) + '">“' + esc(x) + '”</li>'; }).join('') + '</ul>';
+  reply.innerHTML = h;
+  reply.classList.add('show');
+}
+function setTyping(on) {
+  asst.classList.toggle('typing', !!on);
+  if (!on) blurActive();
+}
+function scheduleClose(ms) {
+  clearTimeout(closeT);
+  closeT = setTimeout(function () {
+    if (document.activeElement === typeIn || mode === 'listening' || mode === 'speaking') { scheduleClose(4000); return; }
+    closeAssistant();
+  }, ms);
+}
+function openAssistant(typing) {
+  if (ringing) return;
+  closeSheet(); unlock(); clearTimeout(closeT);
+  asstOpen = true; checkNight();
+  asst.classList.add('open'); app.classList.add('paused');
+  hideReply();
+  if (typing || !canListen) {
+    stopListening(true); setMode('idle'); setTyping(true);
+    heardSet('Escribe lo que necesitas', true);
+    typeIn.focus();
+    if (!canListen && SR && !window.isSecureContext) showReply({ show: 'Para usar el micrófono, abre Orbe desde una dirección HTTPS. Mientras tanto, escribe tu petición o elige un ejemplo.', card: { title: 'Micrófono', cmds: ['¿Qué tiempo hace?', 'Pon un temporizador de 5 minutos'] } });
+  } else { setTyping(false); listen(); }
+}
+function closeAssistant() {
+  if (!asstOpen) return;
+  asstOpen = false; clearTimeout(closeT);
+  stopListening(true); stopSpeaking(); setMode('idle'); duck(false);
+  asst.classList.remove('open');
+  if (!curSheet) app.classList.remove('paused');
+  blurActive(); checkNight();
+}
+function handle(text) {
+  stopListening(true); clearTimeout(closeT);
+  if (!asstOpen) { asstOpen = true; asst.classList.add('open'); app.classList.add('paused'); checkNight(); }
+  heardSet(cap(text), false); setMode('thinking'); hideReply();
+  var out;
+  try { out = understand(text); } catch (e) { console.error(e); out = { say: 'Algo salió mal con esa petición.' }; }
+  Promise.resolve(out).catch(function (e) { console.error(e); return { say: 'Algo salió mal con esa petición.' }; }).then(function (res) {
+    res = res || { say: 'Listo.' };
+    if (res.open) { closeAssistant(); openSheet(res.open); return; }
+    showReply(res);
+    speak(res.say, function () { scheduleClose(res.hold || 6500); });
+  });
+}
+function ask(q) { openAssistantSilent(); setTyping(false); handle(q); }
+function openAssistantSilent() {
+  closeSheet(); unlock(); clearTimeout(closeT);
+  asstOpen = true; asst.classList.add('open'); app.classList.add('paused'); checkNight();
+}
+
+/* =========================================================
+   Temporizadores, alarmas, lista
+   ========================================================= */
+function addTimer(sec, label) {
+  var t = { id: uid(), end: Date.now() + sec * 1000, dur: sec, label: label || '' };
+  timers.push(t); timersChanged(); return t;
+}
+function timersChanged() { timers.sort(function (a, b) { return a.end - b.end; }); save('timers', timers); renderActs(); renderTiles(); refreshSheet('timers'); }
+function addAlarm(h, m, repeat, label, at) {
+  var ex = alarms.filter(function (a) { return a.h === h && a.m === m && !a.temp; })[0];
+  if (ex) { ex.on = true; ex.repeat = ex.repeat || !!repeat; ex.at = at || nextAt(h, m); alarmsChanged(); return ex; }
+  var a = { id: uid(), h: h, m: m, repeat: !!repeat, label: label || '', at: at || nextAt(h, m), on: true };
+  alarms.push(a); alarmsChanged(); return a;
+}
+function alarmsChanged() { save('alarms', alarms); renderActs(); renderTiles(); refreshSheet('timers'); }
+function nextAlarm() { return alarms.filter(function (a) { return a.on; }).sort(function (a, b) { return a.at - b.at; })[0] || null; }
+function listChanged() { save('list', list); renderTiles(); var el = $('#lItems'); if (el) el.innerHTML = listItemsHTML(); }
+
+var ringTO = null;
+function ring(info) {
+  if (ringing) return;
+  closeAssistant(); closeSheet();
+  ringing = info;
+  $('#rKind').textContent = info.kind === 'timer' ? 'Temporizador' : 'Alarma';
+  $('#rMain').textContent = info.kind === 'timer' ? '0:00' : fmtHM2(info.h, info.m);
+  $('#rSub').textContent = info.label ? lblShow(info.label) : (info.kind === 'timer' ? 'Terminaron ' + durText(info.dur) : dateLong(new Date()));
+  $('#rAlt').textContent = info.kind === 'timer' ? 'Repetir' : 'Posponer';
+  $('#ring').classList.add('open'); checkNight();
+  startChime();
+  clearTimeout(ringTO); ringTO = setTimeout(stopRing, 10 * 60e3);
+}
+function stopRing() { ringing = null; clearTimeout(ringTO); stopChime(); $('#ring').classList.remove('open'); checkNight(); }
+function ringAlt() {
+  var r = ringing; stopRing(); if (!r) return;
+  if (r.kind === 'timer') { addTimer(r.dur, r.label); toast('Temporizador de ' + durText(r.dur)); }
+  else {
+    var at = Date.now() + 9 * 60e3, d = new Date(at);
+    alarms.push({ id: uid(), h: d.getHours(), m: d.getMinutes(), at: at, on: true, repeat: false, label: 'Pospuesta', temp: true });
+    alarmsChanged(); toast('Pospuesta 9 minutos');
+  }
+}
+
+/* =========================================================
+   Modo noche
+   ========================================================= */
+var nightOv = load('nightOv', null), peekUntil = 0;
+function toMin(s) { var p = String(s || '0:0').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+function inNightWindow(d) {
+  var x = d.getHours() * 60 + d.getMinutes(), f = toMin(S.nightFrom), t = toMin(S.nightTo);
+  return f <= t ? (x >= f && x < t) : (x >= f || x < t);
+}
+function setNight(val) {
+  var m = toMin(val ? S.nightTo : S.nightFrom);
+  nightOv = { val: val, until: nextAt(Math.floor(m / 60), m % 60) }; save('nightOv', nightOv);
+  peekUntil = 0; checkNight();
+}
+function checkNight() {
+  var d = new Date(), now = d.getTime();
+  if (nightOv && now >= nightOv.until) { nightOv = null; save('nightOv', null); }
+  var on = nightOv ? nightOv.val : (S.nightAuto && inNightWindow(d));
+  if (now < peekUntil || ringing || asstOpen || curSheet) on = false;
+  app.classList.toggle('is-night', !!on);
+}
+
+/* =========================================================
+   Render
+   ========================================================= */
+var lastMinute = -1;
+function renderClock(d) {
+  var c = clockHTML(d), dt = dateLong(d);
+  $$('[data-clock]').forEach(function (el) { el.innerHTML = c; });
+  $$('[data-date]').forEach(function (el) { el.textContent = dt; });
+  var h = d.getHours();
+  app.setAttribute('data-tod', h < 6 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'evening' : 'night');
+}
+function tileHead(icon, title) { return '<div class="t-h">' + icon + '<span>' + esc(title) + '</span></div>'; }
+function renderWeather() {
+  var mini = $('#wxMini'), tW = $('#tWx'), tS = $('#tSun');
+  if (!wx || wx.key !== cityKey()) {
+    mini.innerHTML = '<span class="muted">' + esc(S.city.name) + ' · cargando clima…</span>';
+    tW.innerHTML = tileHead(IC.pin, S.city.name) + '<div class="t-sub">Cargando clima…</div>';
+    tS.innerHTML = tileHead(IC.sunrise, 'Sol') + '<div class="t-sub">—</div>';
+    refreshSheet('weather'); return;
+  }
+  var d = wx.d, c = d.current, dl = d.daily, inf = wxInfo(c.weather_code), hi = hourIndex(d), h = '', i;
+  mini.innerHTML = wxIcon(c.weather_code, c.is_day) + '<span>' + r0(c.temperature_2m) + '° ' + inf[0] + '</span><span class="lo">' + r0(dl.temperature_2m_max[0]) + '° / ' + r0(dl.temperature_2m_min[0]) + '°</span>';
+  for (i = hi + 1; i < hi + 6 && i < d.hourly.time.length; i++) {
+    h += '<div>' + hourLabel(hmISO(d.hourly.time[i]).h).replace(' a. m.', 'am').replace(' p. m.', 'pm') + wxIcon(d.hourly.weather_code[i], d.hourly.is_day[i]) + '<b>' + r0(d.hourly.temperature_2m[i]) + '°</b></div>';
+  }
+  tW.innerHTML = tileHead(IC.pin, S.city.name) +
+    '<div class="t-row">' + wxIcon(c.weather_code, c.is_day) + '<div><div class="t-big">' + r0(c.temperature_2m) + '°</div><div class="t-sub">' + inf[0] + ' · Máx ' + r0(dl.temperature_2m_max[0]) + '° Mín ' + r0(dl.temperature_2m_min[0]) + '°</div></div></div>' +
+    '<div class="t-hours">' + h + '</div>';
+  tS.innerHTML = tileHead(IC.sun, 'Sol') +
+    '<div><div class="t-sun">' + IC.sunrise + shortISO(dl.sunrise[0]) + '</div><div class="t-sun">' + IC.sunset + shortISO(dl.sunset[0]) + '</div></div>' +
+    '<div class="t-sub">' + fmt1((dl.sunshine_duration[0] || 0) / 3600) + ' h de sol · UV ' + r0(dl.uv_index_max[0] || 0) + '</div>';
+  refreshSheet('weather');
+}
+function renderActs() {
+  var h = '';
+  timers.slice(0, 2).forEach(function (t) { h += '<button class="chip timer" data-act="open" data-sheet="timers">' + IC.timer + '<span data-end="' + t.end + '">' + cdText((t.end - Date.now()) / 1000) + '</span></button>'; });
+  if (timers.length > 2) h += '<span class="chip">+' + (timers.length - 2) + '</span>';
+  if (sound) h += '<button class="chip snd" data-act="open" data-sheet="sounds">' + IC.wave + esc(SOUNDS[sound.key].name) + '</button>';
+  var na = nextAlarm();
+  if (!timers.length && na && na.at - Date.now() < 12 * 3600e3) h += '<button class="chip" data-act="open" data-sheet="timers">' + IC.alarm + fmtShort(na.h, na.m) + '</button>';
+  $('#acts').innerHTML = h;
+}
+function renderTiles() {
+  var tT = $('#tTimer'), tSnd = $('#tSnd'), tA = $('#tAlarm'), tL = $('#tList');
+  if (timers.length) {
+    var t = timers[0];
+    tT.innerHTML = tileHead(IC.timer, 'Temporizador') + '<div><div class="t-big accent" data-end="' + t.end + '">' + cdText((t.end - Date.now()) / 1000) + '</div><div class="t-sub">' + esc(t.label ? lblShow(t.label) : durText(t.dur)) + (timers.length > 1 ? ' · +' + (timers.length - 1) : '') + '</div></div>';
+  } else tT.innerHTML = tileHead(IC.timer, 'Temporizador') + '<div><div class="t-big dim">0:00</div><div class="t-sub">Toca para crear uno</div></div>';
+  tSnd.innerHTML = tileHead(IC.wave, 'Sonidos') + (sound
+    ? '<div><div class="t-big sm" style="color:var(--sky)">' + esc(SOUNDS[sound.key].name) + '</div><div class="t-sub">' + (sound.until ? 'Se apaga en <span data-end="' + sound.until + '"></span>' : 'Reproduciendo') + '</div></div>'
+    : '<div><div class="t-big sm dim">En pausa</div><div class="t-sub">Lluvia, mar, viento…</div></div>');
+  var na = nextAlarm();
+  tA.innerHTML = tileHead(IC.alarm, 'Alarma') + (na
+    ? '<div><div class="t-big sm">' + fmtHM2(na.h, na.m) + '</div><div class="t-sub">' + cap(relDay(na.at)) + (na.repeat ? ' · Diario' : '') + '</div></div>'
+    : '<div><div class="t-big sm dim">Ninguna</div><div class="t-sub">Toca para crear una</div></div>');
+  var pend = list.filter(function (i) { return !i.done; });
+  tL.innerHTML = tileHead(IC.list, 'Lista') + (pend.length
+    ? '<div class="t-items">' + pend.slice(0, 8).map(function (i) { return '<span>' + esc(i.text) + '</span>'; }).join('') + '</div><div class="t-sub">' + pend.length + (pend.length === 1 ? ' pendiente' : ' pendientes') + '</div>'
+    : '<div class="t-sub">Vacía. Di “agrega pan a la lista”.</div>');
+  $('#nAlarm').innerHTML = na ? IC.alarm + fmtHM2(na.h, na.m) : '';
+}
+function soundChanged() { renderActs(); renderTiles(); refreshSheet('sounds'); }
+
+/* =========================================================
+   Hojas
+   ========================================================= */
+function sec(title, body) { return '<div class="sec"><h3>' + esc(title) + '</h3>' + body + '</div>'; }
+function row(k, v) { return '<div class="row"><span>' + k + '</span><span class="val">' + v + '</span></div>'; }
+function sheetWeather() {
+  if (!wx || wx.key !== cityKey()) return '<p class="muted pad">Cargando el clima de ' + esc(S.city.name) + '…</p>';
+  var d = wx.d, c = d.current, dl = d.daily, inf = wxInfo(c.weather_code), hi = hourIndex(d), h = '', i;
+  h += '<div class="wx-hero">' + wxIcon(c.weather_code, c.is_day) + '<div class="tmp">' + r0(c.temperature_2m) + '°</div><div><div class="dsc">' + inf[0] + '</div><div class="meta">' + esc(S.city.name) + '</div><div class="meta">Máx ' + r0(dl.temperature_2m_max[0]) + '° · Mín ' + r0(dl.temperature_2m_min[0]) + '°</div></div></div>';
+  h += '<div class="stats"><div class="stat"><div class="k">' + IC.thermo + 'Sensación</div><div class="v">' + r0(c.apparent_temperature) + '°</div></div>' +
+    '<div class="stat"><div class="k">' + IC.drop + 'Humedad</div><div class="v">' + r0(c.relative_humidity_2m) + '%</div></div>' +
+    '<div class="stat"><div class="k">' + IC.wind + 'Viento</div><div class="v">' + r0(c.wind_speed_10m) + ' km/h</div></div></div>';
+  var hrs = '';
+  for (i = hi; i < hi + 24 && i < d.hourly.time.length; i++) {
+    var pp = d.hourly.precipitation_probability[i] || 0;
+    hrs += '<div>' + (i === hi ? 'Ahora' : hourLabel(hmISO(d.hourly.time[i]).h)) + wxIcon(d.hourly.weather_code[i], d.hourly.is_day[i]) + '<span class="pp">' + (pp >= 20 ? pp + '%' : '') + '</span><b>' + r0(d.hourly.temperature_2m[i]) + '°</b></div>';
+  }
+  h += sec('Próximas horas', '<div class="hours">' + hrs + '</div>');
+  var lo = Math.min.apply(null, dl.temperature_2m_min), hiT = Math.max.apply(null, dl.temperature_2m_max), span = Math.max(1, hiT - lo), days = '';
+  for (i = 0; i < dl.time.length; i++) {
+    var p = dl.time[i].split('-'), dd = new Date(+p[0], +p[1] - 1, +p[2]);
+    var name = i === 0 ? 'Hoy' : cap(dd.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', ''));
+    var mn = dl.temperature_2m_min[i], mx = dl.temperature_2m_max[i], ppd = dl.precipitation_probability_max[i] || 0;
+    days += '<div class="day"><span class="dn">' + name + '</span>' + wxIcon(dl.weather_code[i], 1) + '<span class="pp">' + (ppd >= 20 ? ppd + '%' : '') + '</span><span class="mn">' + r0(mn) + '°</span><div class="bar"><i style="left:' + ((mn - lo) / span * 100) + '%;right:' + ((hiT - mx) / span * 100) + '%"></i></div><span class="mx">' + r0(mx) + '°</span></div>';
+  }
+  h += sec('Próximos días', '<div class="group">' + days + '</div>');
+  h += sec('Sol', '<div class="group">' + row('Amanecer', fmtISO(dl.sunrise[0])) + row('Atardecer', fmtISO(dl.sunset[0])) +
+    row('Horas de sol', fmt1((dl.sunshine_duration[0] || 0) / 3600) + ' h') + row('Índice UV máximo', r0(dl.uv_index_max[0] || 0) + ' · ' + uvLevel(dl.uv_index_max[0] || 0)) + '</div>');
+  var at = new Date(wx.at);
+  h += '<p class="foot">Datos de Open-Meteo · actualizado ' + fmtHM2(at.getHours(), at.getMinutes()) + '<br><button class="link" data-act="open" data-sheet="settings">Cambiar ciudad</button></p>';
+  return h;
+}
+function alarmSub(a) {
+  return (a.label ? a.label + ' · ' : '') + (a.repeat ? 'Todos los días' : 'Una vez') + (a.on ? ' · ' + relDay(a.at) : ' · Desactivada');
+}
+function sheetTimers() {
+  var h = '', P = [[60, '1 min'], [180, '3 min'], [300, '5 min'], [600, '10 min'], [900, '15 min'], [1800, '30 min'], [3600, '1 h']];
+  h += sec('Nuevo temporizador', '<div class="pills">' + P.map(function (p) { return '<button class="pill" data-act="timer-add" data-sec="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+    '<form class="inline" data-form="timer" autocomplete="off"><input class="field" id="tMin" type="number" inputmode="decimal" min="0" step="any" placeholder="Minutos"><input class="field" id="tLabel" type="text" placeholder="Etiqueta (opcional)"><button class="pill accent" type="submit">Iniciar</button></form>');
+  var act = timers.length ? '<div class="group">' + timers.map(function (t) {
+    return '<div class="row"><div><div class="big-cd accent" data-end="' + t.end + '">' + cdText((t.end - Date.now()) / 1000) + '</div><div class="sub">' + esc(t.label ? lblShow(t.label) : 'Temporizador de ' + durText(t.dur)) + '</div></div><button class="icon-btn danger" data-act="timer-cancel" data-id="' + t.id + '" aria-label="Cancelar">' + IC.close + '</button></div>';
+  }).join('') + '</div>' : '<p class="muted">Sin temporizadores activos.</p>';
+  h += sec('Activos', act);
+  var al = alarms.slice().sort(function (a, b) { return (a.h * 60 + a.m) - (b.h * 60 + b.m); });
+  h += sec('Alarmas', '<form class="inline" data-form="alarm"><input class="field" id="aTime" type="time" value="07:00"><span class="row-l" style="margin:0 4px">Diario</span><label class="sw"><input type="checkbox" id="aRep"><span></span></label><button class="pill accent" type="submit">Agregar</button></form>' +
+    (al.length ? '<div class="group" style="margin-top:12px">' + al.map(function (a) {
+      return '<div class="row"><div><div class="big-cd">' + fmtHM2(a.h, a.m) + '</div><div class="sub">' + esc(alarmSub(a)) + '</div></div><div class="row-r"><label class="sw"><input type="checkbox" data-act="alarm-toggle" data-id="' + a.id + '"' + (a.on ? ' checked' : '') + '><span></span></label><button class="icon-btn danger" data-act="alarm-del" data-id="' + a.id + '" aria-label="Eliminar">' + IC.trash + '</button></div></div>';
+    }).join('') + '</div>' : '<p class="muted" style="margin-top:12px">Sin alarmas.</p>'));
+  return h;
+}
+function sheetSounds() {
+  var h = '<div class="snd-grid">' + SND_ORDER.map(function (k) {
+    return '<div class="snd' + (sound && sound.key === k ? ' on' : '') + '" data-act="sound" data-key="' + k + '">' + SOUNDS[k].icon + '<span>' + SOUNDS[k].name + '</span></div>';
+  }).join('') + '</div>';
+  var SL = [[0, 'Sin límite'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [120, '2 h']];
+  h += sec('Apagar automáticamente', '<div class="pills">' + SL.map(function (p) { return '<button class="pill' + (S.sleepMin === p[0] ? ' on' : '') + '" data-act="sleep" data-min="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+    (sound && sound.until ? '<p class="muted" style="margin-top:10px">Se apaga en <span data-end="' + sound.until + '"></span></p>' : ''));
+  h += sec('Volumen', '<input type="range" min="0.05" max="1" step="0.05" value="' + S.volume + '" data-set="volume" aria-label="Volumen">');
+  h += '<p class="foot">Los sonidos se generan en el dispositivo, sin descargar archivos.</p>';
+  return h;
+}
+function listItemsHTML() {
+  if (!list.length) return '<p class="muted pad">Tu lista está vacía. Di “agrega leche a la lista”.</p>';
+  return '<div class="group" style="margin-top:12px">' + list.map(function (it) {
+    return '<div class="li' + (it.done ? ' done' : '') + '" data-act="list-toggle" data-id="' + it.id + '"><span class="chk">' + (it.done ? IC.check : '') + '</span><span class="txt">' + esc(it.text) + '</span></div>';
+  }).join('') + '</div><div class="pills" style="margin-top:12px"><button class="pill" data-act="list-clean">Borrar completados</button><button class="pill danger" data-act="list-clear">Vaciar lista</button></div>';
+}
+function sheetList() {
+  return '<form class="inline" data-form="list" autocomplete="off"><input class="field" id="lIn" type="text" enterkeyhint="done" placeholder="Agregar artículo…"><button class="pill accent" type="submit">Agregar</button></form><div id="lItems">' + listItemsHTML() + '</div>';
+}
+function swRow(label, key) { return '<div class="row"><span>' + label + '</span><label class="sw"><input type="checkbox" data-set="' + key + '"' + (S[key] ? ' checked' : '') + '><span></span></label></div>'; }
+function sheetSettings() {
+  var h = '';
+  h += sec('Ubicación del clima', '<div class="group"><div class="row"><span class="row-l">' + IC.pin + esc(S.city.name) + '</span></div></div>' +
+    '<form class="inline" data-form="city" autocomplete="off"><input class="field" id="cityQ" type="search" placeholder="Buscar ciudad…"><button class="pill" type="submit">Buscar</button></form><div id="cityRes"></div>' +
+    '<div class="pills" style="margin-top:8px"><button class="pill" data-act="geo">Usar mi ubicación</button></div>');
+  h += sec('Pantalla', '<div class="group">' + swRow('Formato de 24 horas', 'h24') + swRow('Modo noche automático', 'nightAuto') +
+    '<div class="row"><span>Empieza</span><input class="sel" type="time" data-set="nightFrom" value="' + S.nightFrom + '"></div>' +
+    '<div class="row"><span>Termina</span><input class="sel" type="time" data-set="nightTo" value="' + S.nightTo + '"></div></div>');
+  var vs = esVoices(), opts = '<option value="">Automática</option>' + vs.map(function (v) {
+    return '<option value="' + esc(v.voiceURI) + '"' + (S.voice === v.voiceURI ? ' selected' : '') + '>' + esc(v.name + ' (' + v.lang + ')') + '</option>';
+  }).join('');
+  h += sec('Voz', '<div class="group"><div class="row"><span>Voz</span><select class="sel" data-set="voice">' + opts + '</select></div>' +
+    '<div class="row col"><span>Velocidad</span><input type="range" min="0.7" max="1.4" step="0.05" value="' + S.rate + '" data-set="rate" aria-label="Velocidad de voz"></div></div>' +
+    '<div class="pills" style="margin-top:10px"><button class="pill" data-act="voice-test">Probar voz</button></div>');
+  h += sec('Volumen', '<input type="range" min="0.05" max="1" step="0.05" value="' + S.volume + '" data-set="volume" aria-label="Volumen">' +
+    '<div class="pills" style="margin-top:6px"><button class="pill" data-act="chime-test">Probar campana</button></div>');
+  h += sec('Estado en este dispositivo', '<div class="group">' +
+    row('Micrófono y reconocimiento', SR ? (window.isSecureContext ? (canListen ? 'Disponible' : 'Bloqueado') : 'Requiere HTTPS') : 'No disponible') +
+    row('Voz del asistente', synth ? esc(voice ? voice.name : 'Predeterminada') : 'No disponible') +
+    row('Conexión segura (HTTPS)', window.isSecureContext ? 'Sí' : 'No') +
+    row('Pantalla siempre encendida', 'wakeLock' in navigator ? 'Automática' : 'Configúrala en iOS') + '</div>');
+  h += sec('Para dejarlo como bocina en el iPhone', '<ol class="tips">' +
+    '<li>Abre Orbe en <b>Safari</b> y toca <b>Compartir › Agregar a pantalla de inicio</b>.</li>' +
+    '<li><b>Ajustes › Pantalla y brillo › Bloqueo automático › Nunca</b>, para que la pantalla no se apague.</li>' +
+    '<li><b>Ajustes › General › Teclado › Activar dictado</b>; el micrófono lo necesita.</li>' +
+    '<li>Para que funcione como aparato fijo: <b>Ajustes › Accesibilidad › Acceso guiado</b>.</li>' +
+    '<li>Déjalo conectado al cargador y con el volumen alto.</li></ol>');
+  h += sec('Datos', '<div class="pills"><button class="pill danger" data-act="reset">Borrar todos los datos de Orbe</button></div>');
+  h += '<p class="foot">Orbe 1.0 · funciona sin cuenta y guarda todo en este dispositivo.<br>Clima de Open-Meteo.</p>';
+  return h;
+}
+function sheetHelp() {
+  var h = '<p class="muted" style="margin-top:4px">Toca el orbe y habla, o toca un ejemplo para probarlo.</p>';
+  EXAMPLES.forEach(function (g) {
+    h += sec(g[0], '<div class="group">' + g[1].map(function (q) { return '<button class="ex" data-act="cmd" data-q="' + esc(q) + '">“' + esc(q) + '”</button>'; }).join('') + '</div>');
+  });
+  h += '<p class="foot">Desliza a los lados para cambiar entre Inicio, Panel y Ambiente.</p>';
+  return h;
+}
+var SHEETS = {
+  weather: ['Clima', sheetWeather], timers: ['Temporizadores y alarmas', sheetTimers], sounds: ['Sonidos', sheetSounds],
+  list: ['Lista', sheetList], settings: ['Ajustes', sheetSettings], help: ['Qué puedo hacer', sheetHelp]
+};
+var sheet = $('#sheet'), sheetBody = $('#sheetBody');
+function openSheet(name) {
+  if (!SHEETS[name] || ringing) return;
+  closeAssistant();
+  curSheet = name;
+  $('#sheetTitle').textContent = SHEETS[name][0];
+  sheetBody.innerHTML = SHEETS[name][1]();
+  sheetBody.scrollTop = 0;
+  sheet.classList.add('open'); app.classList.add('paused'); checkNight();
+  if (name === 'weather') fetchWeather();
+}
+function closeSheet() {
+  if (!curSheet) return;
+  curSheet = null; sheet.classList.remove('open');
+  if (!asstOpen) app.classList.remove('paused');
+  blurActive(); checkNight();
+}
+function refreshSheet(name) {
+  if (!curSheet || (name && curSheet !== name)) return;
+  var a = document.activeElement;
+  if (a && sheetBody.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'SELECT') && a.type !== 'checkbox' && a.type !== 'range') return;
+  var st = sheetBody.scrollTop;
+  sheetBody.innerHTML = SHEETS[curSheet][1]();
+  sheetBody.scrollTop = st;
+}
+
+/* =========================================================
+   Ciudad
+   ========================================================= */
+var cityResults = [];
+function searchCity(q) {
+  var box = $('#cityRes'); if (!q || !box) return;
+  box.innerHTML = '<p class="muted" style="margin-top:10px">Buscando…</p>';
+  fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=es&format=json&name=' + encodeURIComponent(q))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      cityResults = d.results || [];
+      if (!cityResults.length) { box.innerHTML = '<p class="muted" style="margin-top:10px">No encontré esa ciudad.</p>'; return; }
+      box.innerHTML = '<div class="group" style="margin-top:10px">' + cityResults.map(function (c, i) {
+        return '<div class="row" data-act="city-pick" data-i="' + i + '"><span>' + esc(c.name) + '</span><span class="val">' + esc([c.admin1, c.country].filter(Boolean).join(', ')) + '</span></div>';
+      }).join('') + '</div>';
+    })
+    .catch(function () { box.innerHTML = '<p class="muted" style="margin-top:10px">Sin conexión.</p>'; });
+}
+function setCity(c) {
+  S.city = c; saveS(); wx = null; save('wx', null);
+  renderWeather(); fetchWeather(true); refreshSheet('settings'); toast('Clima de ' + c.name);
+}
+
+/* =========================================================
+   Pantalla, desbloqueo de audio, aviso
+   ========================================================= */
+var wakeLock = null, unlocked = false;
+function requestWake() {
+  if (!('wakeLock' in navigator) || document.hidden) return;
+  navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () { });
+}
+function unlock() {
+  ensureAudio();
+  if (!unlocked) {
+    unlocked = true;
+    if (silentEl) { var p = silentEl.play(); if (p && p.then) p.then(function () { if (!sound && !ringing) silentEl.pause(); }).catch(function () { }); }
+    if (synth && !MUTE) { try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) { } }
+  }
+  requestWake();
+}
+var toastT = null;
+function toast(msg) {
+  var el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 1700);
+}
+var faces = $('#faces');
+function setFace(i, scroll) {
+  face = Math.max(0, Math.min(2, i));
+  app.setAttribute('data-face', face);
+  app.classList.toggle('on-home', face === 0);
+  $$('#dots b').forEach(function (b, k) { b.classList.toggle('on', k === face); });
+  save('face', face);
+  if (scroll) faces.scrollLeft = face * faces.clientWidth;
+}
+
+/* =========================================================
+   Ciclo principal
+   ========================================================= */
+function tick() {
+  var now = Date.now(), d = new Date(now);
+  if (d.getMinutes() !== lastMinute) {
+    lastMinute = d.getMinutes();
+    renderClock(d); renderTiles(); renderActs();
+    if (lastMinute % 15 === 0) fetchWeather();
+  }
+  var done = timers.filter(function (t) { return t.end <= now; });
+  if (done.length) {
+    timers = timers.filter(function (t) { return t.end > now; }); timersChanged();
+    if (now - done[0].end < 120000) ring({ kind: 'timer', label: done[0].label, dur: done[0].dur });
+  }
+  var fired = null, changed = false;
+  alarms.forEach(function (a) {
+    if (a.on && a.at <= now) {
+      changed = true;
+      if (!fired && now - a.at < 600000) fired = a;
+      if (a.repeat) a.at = nextAt(a.h, a.m); else a.on = false;
+    }
+  });
+  if (changed) {
+    alarms = alarms.filter(function (a) { return !(a.temp && !a.on); });
+    alarmsChanged();
+    if (fired) ring({ kind: 'alarm', h: fired.h, m: fired.m, label: fired.label });
+  }
+  if (sound && sound.until && now >= sound.until) stopSound(true);
+  $$('[data-end]').forEach(function (el) { el.textContent = cdText((+el.getAttribute('data-end') - now) / 1000); });
+  checkNight();
+}
+
+/* =========================================================
+   Eventos
+   ========================================================= */
+document.addEventListener('click', function (e) {
+  var el = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!el || el.tagName === 'INPUT') return;
+  var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+  switch (act) {
+    case 'open': openSheet(el.getAttribute('data-sheet')); break;
+    case 'close-sheet': closeSheet(); break;
+    case 'close-asst': closeAssistant(); break;
+    case 'cmd': ask(el.getAttribute('data-q')); break;
+    case 'vol': unlock(); setVolume(S.volume + 0.1 * (+el.getAttribute('data-d'))); toast('Volumen ' + r0(S.volume * 100) + '%'); break;
+    case 'timer-add': unlock(); var s = +el.getAttribute('data-sec'); addTimer(s, ''); toast('Temporizador de ' + durText(s)); break;
+    case 'timer-cancel': timers = timers.filter(function (t) { return t.id !== id; }); timersChanged(); break;
+    case 'alarm-del': alarms = alarms.filter(function (a) { return a.id !== id; }); alarmsChanged(); break;
+    case 'sound':
+      unlock();
+      var k = el.getAttribute('data-key');
+      if (sound && sound.key === k) stopSound(true); else if (!playSound(k, S.sleepMin)) toast('Este navegador no puede reproducir sonido');
+      break;
+    case 'sleep':
+      S.sleepMin = +el.getAttribute('data-min'); saveS();
+      if (sound) sound.until = S.sleepMin ? Date.now() + S.sleepMin * 60000 : 0;
+      soundChanged(); break;
+    case 'list-toggle': list.forEach(function (it) { if (it.id === id) it.done = !it.done; }); listChanged(); break;
+    case 'list-clean': list = list.filter(function (it) { return !it.done; }); listChanged(); break;
+    case 'list-clear': if (!list.length || window.confirm('¿Vaciar toda la lista?')) { list = []; listChanged(); } break;
+    case 'city-pick':
+      var c = cityResults[+el.getAttribute('data-i')];
+      if (c) setCity({ name: c.name, lat: +c.latitude.toFixed(4), lon: +c.longitude.toFixed(4) });
+      break;
+    case 'geo':
+      if (!navigator.geolocation) { toast('Ubicación no disponible'); break; }
+      toast('Buscando tu ubicación…');
+      navigator.geolocation.getCurrentPosition(function (p) {
+        setCity({ name: 'Mi ubicación', lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) });
+      }, function () { toast('No pude obtener tu ubicación'); }, { timeout: 12000, maximumAge: 3600e3 });
+      break;
+    case 'voice-test': unlock(); speak('Hola, soy Orbe. Así sueno.'); break;
+    case 'chime-test': unlock(); chimeOnce(); break;
+    case 'reset':
+      if (window.confirm('¿Borrar todos los datos de Orbe en este dispositivo?')) {
+        Object.keys(localStorage).forEach(function (key) { if (key.indexOf('orbe.') === 0) localStorage.removeItem(key); });
+        location.reload();
+      }
+      break;
+    case 'ring-stop': stopRing(); break;
+    case 'ring-alt': ringAlt(); break;
+  }
+});
+document.addEventListener('change', function (e) {
+  var el = e.target;
+  if (el.getAttribute('data-act') === 'alarm-toggle') {
+    var id = el.getAttribute('data-id');
+    alarms.forEach(function (a) { if (a.id === id) { a.on = el.checked; if (a.on) a.at = nextAt(a.h, a.m); } });
+    alarmsChanged(); return;
+  }
+  var key = el.getAttribute('data-set'); if (!key) return;
+  var v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? parseFloat(el.value) : el.value;
+  if (key === 'volume') { setVolume(v); return; }
+  if ((key === 'nightFrom' || key === 'nightTo') && !v) return;
+  S[key] = v; saveS();
+  if (key === 'h24') { renderClock(new Date()); renderWeather(); renderTiles(); renderActs(); }
+  if (key === 'nightAuto' || key === 'nightFrom' || key === 'nightTo') { nightOv = null; save('nightOv', null); checkNight(); }
+  if (key === 'voice') pickVoice();
+});
+document.addEventListener('input', function (e) {
+  if (e.target.getAttribute('data-set') === 'volume') setVolume(parseFloat(e.target.value));
+});
+document.addEventListener('submit', function (e) {
+  var f = e.target, kind = f.getAttribute('data-form');
+  if (!kind) return;
+  e.preventDefault();
+  if (kind === 'ask') {
+    var q = typeIn.value.trim(); if (!q) return;
+    typeIn.value = ''; blurActive(); handle(q);
+  } else if (kind === 'timer') {
+    var mins = parseFloat(String($('#tMin').value).replace(',', '.'));
+    if (!(mins > 0)) { toast('Escribe los minutos'); return; }
+    var lbl = $('#tLabel').value.trim(), sec2 = Math.round(mins * 60);
+    blurActive(); unlock(); addTimer(sec2, lbl); toast('Temporizador de ' + durText(sec2));
+  } else if (kind === 'alarm') {
+    var v = $('#aTime').value; if (!v) return;
+    var p = v.split(':'), rep = $('#aRep').checked;
+    blurActive(); unlock();
+    var a = addAlarm(+p[0], +p[1], rep, '');
+    toast('Alarma ' + relDay(a.at) + ' ' + fmtHM2(a.h, a.m));
+  } else if (kind === 'list') {
+    var inp = $('#lIn'), val = inp.value.trim(); if (!val) return;
+    splitItems(val).forEach(addItem); inp.value = ''; listChanged();
+  } else if (kind === 'city') {
+    var cq = $('#cityQ').value.trim(); blurActive(); searchCity(cq);
+  }
+});
+$('#homeOrb').addEventListener('click', function () { openAssistant(false); });
+$('#miniOrb').addEventListener('click', function () { openAssistant(false); });
+$('#btnType').addEventListener('click', function () { openAssistant(true); });
+$('#aKbd').addEventListener('click', function () { stopListening(true); setMode('idle'); duck(false); setTyping(true); clearTimeout(closeT); typeIn.focus(); });
+$('#aOrb').addEventListener('click', function (e) {
+  e.stopPropagation(); unlock(); clearTimeout(closeT);
+  if (mode === 'listening') { stopListening(false); return; }
+  if (mode === 'speaking') stopSpeaking();
+  if (canListen) { setTyping(false); listen(); } else { setTyping(true); typeIn.focus(); }
+});
+asst.addEventListener('click', function (e) { if (e.target === asst || e.target.id === 'aMain') closeAssistant(); });
+sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
+$('#night').addEventListener('click', function () { peekUntil = Date.now() + 30000; checkNight(); });
+faces.addEventListener('scroll', function () {
+  var i = Math.round(faces.scrollLeft / Math.max(1, faces.clientWidth));
+  if (i !== face) setFace(i, false);
+}, { passive: true });
+$('#dots').addEventListener('click', function (e) { var i = e.target.getAttribute('data-i'); if (i != null) setFace(+i, true); });
+window.addEventListener('resize', function () { faces.scrollLeft = face * faces.clientWidth; });
+app.addEventListener('scroll', function () { if (app.scrollTop || app.scrollLeft) { app.scrollTop = 0; app.scrollLeft = 0; } });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { requestWake(); tick(); fetchWeather(); } });
+var reawaken = function () {
+  if (!unlocked) return;
+  if (ac && ac.state !== 'running') { var p = ac.resume(); if (p && p.catch) p.catch(function () { }); }
+  if ((sound || ringing) && silentEl && silentEl.paused) mediaSession(true);
+};
+document.addEventListener('touchend', reawaken, true);
+document.addEventListener('click', reawaken, true);
+$('#welcomeGo').addEventListener('click', function () {
+  unlock();
+  var w = $('#welcome'); w.classList.add('hide');
+  setTimeout(function () { w.style.display = 'none'; }, 550);
+});
+
+/* =========================================================
+   Inicio
+   ========================================================= */
+(function init() {
+  var ORB = '<div class="orb-top"><div class="orb-white"></div><div class="orb-glow">' +
+    '<div class="sp sp1"><i></i></div><div class="sp sp2"><i></i></div><div class="sp sp3"><i></i></div><div class="sp sp4"><i></i></div><div class="sp sp5"><i></i></div>' +
+    '<div class="orb-core"></div></div><div class="orb-gloss"></div></div>';
+  $$('.orb').forEach(function (el) { el.insertAdjacentHTML('afterbegin', ORB); });
+  $('#btnHelp').innerHTML = IC.help;
+  $('#btnSettings').innerHTML = IC.sliders;
+  $('#btnType').innerHTML = IC.keyboard;
+  $('.a-close').innerHTML = IC.close;
+  $('#sendBtn').innerHTML = IC.send;
+  $('#aKbd').innerHTML = IC.keyboard + '<span>Escribir</span>';
+  $('#caption').textContent = canListen ? 'Toca el orbe para hablar' : 'Toca el orbe para escribir';
+  var note = '';
+  if (!SR) note = 'Este navegador no reconoce voz; podrás escribir tus peticiones.';
+  else if (!window.isSecureContext) note = 'El micrófono necesita HTTPS. Por ahora podrás escribir tus peticiones.';
+  $('#welcomeNote').textContent = note;
+  if (/[?&]skip\b/.test(location.search)) $('#welcome').style.display = 'none';
+
+  renderClock(new Date()); renderWeather(); renderActs(); renderTiles();
+  pickVoice();
+  if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = pickVoice;
+  setTimeout(pickVoice, 700); setTimeout(pickVoice, 2500);
+  var f = load('face', 0);
+  setFace(f, false);
+  requestAnimationFrame(function () { faces.scrollLeft = face * faces.clientWidth; });
+  fetchWeather();
+  tick();
+  setInterval(tick, 500);
+  window.orbe = { ask: ask, understand: understand, prep: prep };
+})();
+})();
+</script>
+</body>
+</html>
